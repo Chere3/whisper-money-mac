@@ -39,7 +39,6 @@ struct BudgetsProvider: TimelineProvider {
     }
 }
 
-@main
 struct BudgetsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "mx.diego.wisprmac.budgets", provider: BudgetsProvider()) { entry in
