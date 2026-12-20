@@ -5,7 +5,7 @@ import WidgetKit
 import WisprKit
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case presupuestos, cuentas, movimientos, flujo, patrimonio
+    case presupuestos, cuentas, movimientos, flujo, patrimonio, deudas
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .movimientos: "Movimientos"
         case .flujo: "Flujo"
         case .patrimonio: "Patrimonio"
+        case .deudas: "Plan de deudas"
         }
     }
 
@@ -26,6 +27,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .movimientos: "list.bullet.rectangle"
         case .flujo: "arrow.left.arrow.right"
         case .patrimonio: "chart.line.uptrend.xyaxis"
+        case .deudas: "checklist"
         }
     }
 
@@ -36,6 +38,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .movimientos: "3"
         case .flujo: "4"
         case .patrimonio: "5"
+        case .deudas: "6"
         }
     }
 }

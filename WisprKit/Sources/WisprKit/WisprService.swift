@@ -48,6 +48,18 @@ public struct WisprService: Sendable {
                                          "granularity": .string(daily ? "daily" : "monthly")])
     }
 
+    /// Plan de deudas: estado del widget "Debt plan" / "Plan de deudas". `nil` si no hay widget.
+    public func debtPlan() async throws -> DebtPlan? {
+        let list = try await client.callTool("list_dashboards")
+        guard let id = try DebtPlanParser.widgetID(fromDashboards: list) else { return nil }
+        return try await debtPlan(widgetID: id)
+    }
+
+    public func debtPlan(widgetID: String) async throws -> DebtPlan {
+        let data = try await client.callTool("get_widget", arguments: ["widget_id": .string(widgetID)])
+        return try DebtPlanParser.plan(widgetID: widgetID, fromWidget: data)
+    }
+
     private func call<T: Decodable>(_ tool: String, _ arguments: [String: JSONValue] = [:]) async throws -> T {
         let data = try await client.callTool(tool, arguments: arguments)
         return try WisprDecoder.decode(T.self, from: data)

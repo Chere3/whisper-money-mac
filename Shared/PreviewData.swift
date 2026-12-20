@@ -81,6 +81,43 @@ enum PreviewData {
         """
     }
 
+    /// Plan de deudas con fechas relativas a hoy: un paso no visto, uno hecho, uno sin monto.
+    static let debtPlan: DebtPlan = {
+        func day(_ offset: Int) -> String {
+            WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
+        }
+        let state: [String: Any] = [
+            "planDate": ["value": day(-7)],
+            "summary": ["value": [
+                "goal": "Todas las deudas en 0 en seis meses",
+                "interest": "~3,000 en intereses hasta liquidar",
+                "reserve": "Dos semanas de gastos en la cuenta de ahorro",
+                "rules": "Pagar primero la tasa más alta · domiciliar el préstamo",
+                "toTry": "Pedir una tasa menor para el préstamo",
+            ]],
+            "steps": ["value": [
+                "d0|\(day(-6))|Efectivo|Despensa de la quincena|60000|",
+                "d1|\(day(-2))|Tarjeta oro|Pago mínimo del corte|85000|late",
+                "d2|\(day(1))|Nómina|Revisar que el pago se aplicó|0|check",
+                "d3|\(day(3))|Préstamo auto|Mensualidad|365000|",
+                "d4|\(day(5))|Tarjeta digital|Liquidar saldo|230000|est",
+                "d5|\(day(12))|Tarjeta oro|Pago extra si entra el bono|150000|cond",
+                "d6|\(day(20))|Préstamo auto|Abono a capital|125000|est",
+            ]],
+            "debts": ["value": [
+                "Tarjeta digital|c2|card|\(day(5))|230000|\(day(-1))|est",
+                "Tarjeta oro|c1|card|\(day(40))|980000|\(day(-1))|",
+                "Préstamo auto|l1|loan|\(day(200))|7400000|\(day(-3))|",
+                "Tarjeta de servicios|c3|card|monthly|120000|\(day(-1))|",
+            ]],
+            "done": ["value": ["d0"]],
+            "checkedAt": ["value": day(-1)],
+            "doneInfo": ["value": ["d0": "\(day(-6)) · Despensa · 600.00"]],
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: ["widget": ["state": state]])
+        return try! DebtPlanParser.plan(widgetID: "demo", fromWidget: data)
+    }()
+
     private static func category(_ id: String, _ name: String, _ color: String, _ amount: Int, children: Bool = false) -> String {
         #"{"category_id":"\#(id)","category":{"id":"\#(id)","name":"\#(name)","color":"\#(color)"},"amount":\#(amount),"has_children":\#(children)}"#
     }
