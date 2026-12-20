@@ -46,7 +46,7 @@ struct CreditCardsContent: View {
             }
             .padding(24)
         }
-        .pageBackground(.orange)
+        .pageBackground()
     }
 
     /// Las más usadas (proporción del límite) primero; las que no tienen límite al final.
@@ -72,22 +72,22 @@ struct CreditCardsContent: View {
                     Spacer()
                     if over > 0 {
                         Pill(text: "\(over) \(over == 1 ? "excedida" : "excedidas")",
-                             symbol: "exclamationmark.triangle.fill", tint: .red)
+                             symbol: "exclamationmark.triangle.fill", tone: .destructive)
                     }
                 }
                 HStack(alignment: .top, spacing: 32) {
-                    Figure(label: "En uso", value: Money.format(used, currency: currency), size: .system(.largeTitle, design: .rounded))
+                    Figure(label: "En uso", value: Money.format(used, currency: currency), size: .large)
                     if limit > 0 {
                         Figure(label: "Límite total", value: Money.format(limit, currency: currency))
                         Figure(label: "Disponible", value: Money.format(limit - usedOfLimited, currency: currency),
-                               tint: limit - usedOfLimited < 0 ? .red : .primary)
+                               tint: limit - usedOfLimited < 0 ? DS.warning : DS.foreground)
                     }
                     if let next = nextDue {
                         Figure(label: "Próximo vencimiento", value: "\(ShortDay.text(next.date)) · \(next.name)")
                     }
                 }
                 if fraction != nil {
-                    UsageBar(fraction: fraction, height: 10)
+                    UsageBar(fraction: fraction, height: 10, fill: DS.chart(1))
                 }
             }
             .card()
@@ -114,41 +114,37 @@ struct CreditCardTile: View {
         let usage = card.usage
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: "creditcard.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Color.orange.gradient, in: .rect(cornerRadius: 8))
+                IconTile(symbol: "creditcard.fill")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(card.name).font(.headline)
-                    if let bank = account?.bank { Text(bank).font(.caption).foregroundStyle(.secondary) }
+                    Text(card.name).font(.plex(size: 15).weight(.semibold))
+                    if let bank = account?.bank { Text(bank).font(.plex(.caption)).foregroundStyle(DS.mutedForeground) }
                 }
                 Spacer()
                 if usage.isOverLimit {
-                    Pill(text: "Excedida", symbol: "exclamationmark.triangle.fill", tint: .red)
+                    Pill(text: "Excedida", symbol: "exclamationmark.triangle.fill", tone: .destructive)
                 } else if let fraction = usage.fraction {
-                    Pill(text: BudgetPeriod.percentText(fraction), tint: BudgetTone.color(for: fraction))
+                    Pill(text: BudgetPeriod.percentText(fraction), tone: fraction >= 0.8 ? .warning : .secondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(money(usage.used))
-                        .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
+                        .font(.plex(size: 24).weight(.semibold).monospacedDigit())
                     if let limit = usage.limit {
-                        Text("de \(money(limit))").foregroundStyle(.secondary).monospacedDigit()
+                        Text("de \(money(limit))").foregroundStyle(DS.mutedForeground).monospacedDigit()
                     }
                     Spacer()
                     if let available = usage.available {
                         Text(available < 0 ? "\(money(-available)) sobre el límite" : "\(money(available)) disponible")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(available < 0 ? .red : .secondary)
+                            .font(.plex(.subheadline).monospacedDigit())
+                            .foregroundStyle(available < 0 ? DS.warning : DS.mutedForeground)
                     }
                 }
                 if usage.limit != nil {
-                    UsageBar(fraction: usage.fraction)
+                    UsageBar(fraction: usage.fraction, fill: DS.chart(1))
                 } else {
-                    Text("Sin límite capturado en Wispr").font(.caption).foregroundStyle(.secondary)
+                    Text("Sin límite capturado en Wispr").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 }
             }
 
@@ -169,20 +165,20 @@ struct CreditCardTile: View {
             if let next = statement.nextPayment {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Pago del corte").font(.subheadline.weight(.medium))
-                        Text(nextSubtitle(next)).font(.caption).foregroundStyle(.secondary)
+                        Text("Pago del corte").font(.plex(.subheadline).weight(.medium))
+                        Text(nextSubtitle(next)).font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                     }
                     Spacer()
                     if next.isFinal == false {
-                        Pill(text: "estimado", tint: .blue)
+                        Pill(text: "estimado")
                     }
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(money(next.remaining))
-                            .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(next.remaining == 0 ? .green : dueTint(next))
+                            .font(.plex(.body).weight(.semibold).monospacedDigit())
+                            .foregroundStyle(next.remaining == 0 ? DS.success : dueTint(next))
                         if let paid = next.paid, paid > 0 {
                             Text("pagado \(money(paid)) de \(money(next.amount))")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                .font(.plex(.caption).monospacedDigit()).foregroundStyle(DS.mutedForeground)
                         }
                     }
                 }
@@ -190,19 +186,19 @@ struct CreditCardTile: View {
             if let cycle = statement.currentCycle {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Ciclo abierto").font(.subheadline.weight(.medium))
+                        Text("Ciclo abierto").font(.plex(.subheadline).weight(.medium))
                         if let closing = cycle.closingDate {
-                            Text("corta el \(ShortDay.text(closing))").font(.caption).foregroundStyle(.secondary)
+                            Text("corta el \(ShortDay.text(closing))").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                         }
                     }
                     Spacer()
                     Text(money(cycle.amount))
-                        .font(.system(.body, design: .rounded).monospacedDigit())
+                        .font(.plex(.body).monospacedDigit())
                 }
             }
         }
-        .padding(12)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+        .padding(16)
+        .background(DS.muted.opacity(0.5), in: .rect(cornerRadius: DS.radiusMD))
     }
 
     private func nextSubtitle(_ next: CreditCardStatement.NextPayment) -> String {
@@ -222,9 +218,9 @@ struct CreditCardTile: View {
     }
 
     private func dueTint(_ next: CreditCardStatement.NextPayment) -> Color {
-        guard let due = next.dueDate, let days = ShortDay.daysUntil(due) else { return .primary }
-        if days < 0 { return .red }
-        return days <= 5 ? .orange : .primary
+        guard let due = next.dueDate, let days = ShortDay.daysUntil(due) else { return DS.foreground }
+        if days < 0 { return DS.warning }
+        return days <= 5 ? DS.warning.opacity(0.7) : DS.foreground
     }
 
     private func chart(_ daily: [CreditCardUsageResponse.Day]) -> some View {
@@ -233,10 +229,11 @@ struct CreditCardTile: View {
         }
         return Chart(points, id: \.date) { point in
             AreaMark(x: .value("Día", point.date), y: .value("En uso", point.value))
-                .foregroundStyle(Color.orange.opacity(0.18).gradient)
+                .foregroundStyle(LinearGradient(colors: [DS.chart(1).opacity(0.3), DS.chart(1).opacity(0)],
+                                                startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.stepEnd)
             LineMark(x: .value("Día", point.date), y: .value("En uso", point.value))
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(DS.chart(1))
                 .interpolationMethod(.stepEnd)
         }
         .chartYAxis {

@@ -18,7 +18,7 @@ struct ExpenseSplitCard: View {
     }
 
     private static let kinds: [(key: String, color: Color)] = [
-        ("Fijo", .indigo), ("Variable", .orange), ("General", .gray),
+        ("Fijo", DS.chart(0)), ("Variable", DS.chart(2)), ("General", DS.chart(4)),
     ]
 
     var body: some View {
@@ -36,7 +36,7 @@ struct ExpenseSplitCard: View {
                 BarMark(x: .value("Monto", part.amount), y: .value("Periodo", part.period))
                     .foregroundStyle(by: .value("Tipo", part.id.components(separatedBy: "|")[0]))
             }
-            .chartForegroundStyleScale(domain: Self.kinds.map(\.key), range: Self.kinds.map { $0.color.gradient })
+            .chartForegroundStyleScale(domain: Self.kinds.map(\.key), range: Self.kinds.map(\.color))
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { value in
@@ -59,7 +59,7 @@ struct ExpenseSplitCard: View {
                 margins(budgets)
             }
         }
-        .card(padding: 24)
+        .card()
     }
 
     private var parts: [Part] {
@@ -73,14 +73,14 @@ struct ExpenseSplitCard: View {
 
     private func figure(_ label: String, _ value: Int?, _ before: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.subheadline).foregroundStyle(.secondary)
+            Text(label).font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
             Text(Money.format(value ?? 0, currency: currency))
-                .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .font(.plex(size: 16).weight(.semibold).monospacedDigit())
             if let value, let before, value != before {
                 let delta = value - before
                 Text("\(delta > 0 ? "+" : "")\(Money.format(delta, currency: currency)) vs. anterior")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(delta > 0 ? .red : .green)
+                    .font(.plex(.caption).monospacedDigit())
+                    .foregroundStyle(delta > 0 ? DS.mutedForeground : DS.success)
             }
         }
     }
@@ -88,20 +88,20 @@ struct ExpenseSplitCard: View {
     /// Presupuestos del periodo del más justo al más holgado.
     private func margins(_ budgets: [CashflowResponse.BudgetLine]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Margen por presupuesto").font(.subheadline.weight(.medium))
+            Text("Margen por presupuesto").font(.plex(.subheadline).weight(.medium))
             ForEach(budgets.sorted { $0.margin < $1.margin }) { budget in
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(budget.isFixed ? Color.indigo : .orange)
+                        .fill(budget.isFixed ? DS.chart(0) : DS.chart(2))
                         .frame(width: 8, height: 8)
                         .help(budget.isFixed ? "Fijo" : "Variable")
                     Text(budget.name).lineLimit(1)
                     Spacer()
                     Text("\(Money.format(budget.spent, currency: currency)) de \(Money.format(budget.allocated, currency: currency))")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.plex(.caption).monospacedDigit()).foregroundStyle(DS.mutedForeground)
                     Text(Money.format(budget.margin, currency: currency))
-                        .font(.callout.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(budget.margin < 0 ? .red : .primary)
+                        .font(.plex(.callout).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(budget.margin < 0 ? DS.warning : DS.foreground)
                         .frame(minWidth: 90, alignment: .trailing)
                 }
             }
@@ -119,12 +119,12 @@ struct LabelSpendingCard: View {
             CardTitle(title: "Gasto por etiqueta",
                       subtitle: "\(Money.format(response.total, currency: response.currency)) etiquetados · sin metas de ahorro")
             if labels.isEmpty {
-                Text("Ningún gasto con etiqueta en este periodo.").foregroundStyle(.secondary)
+                Text("Ningún gasto con etiqueta en este periodo.").foregroundStyle(DS.mutedForeground)
             } else {
-                Chart(labels) { item in
+                Chart(Array(labels.enumerated()), id: \.element.id) { index, item in
                     BarMark(x: .value("Monto", Money.double(item.amount, currency: response.currency)),
                             y: .value("Etiqueta", item.name))
-                        .foregroundStyle(Color.named(item.color).gradient)
+                        .foregroundStyle(LabelPalette.dot(item.color, index: index))
                         .clipShape(.rect(cornerRadius: 5))
                         .annotation(position: .trailing, spacing: 6) {
                             annotation(item)
@@ -135,19 +135,19 @@ struct LabelSpendingCard: View {
                 .frame(height: CGFloat(labels.count) * 34)
             }
         }
-        .card(padding: 24)
+        .card()
     }
 
     private func annotation(_ item: LabelSpendingResponse.Item) -> some View {
         HStack(spacing: 6) {
             Text(Money.format(item.amount, currency: response.currency))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.plex(.caption).monospacedDigit())
+                .foregroundStyle(DS.mutedForeground)
             if let previous = item.previousAmount, previous > 0 {
                 let change = Double(item.amount - previous) / Double(previous)
                 Text("\(change > 0 ? "+" : "")\(change.formatted(.percent.precision(.fractionLength(0))))")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(change > 0 ? .red : .green)
+                    .font(.plex(.caption2).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(change > 0 ? DS.mutedForeground : DS.success)
                     .help("Periodo anterior: \(Money.format(previous, currency: response.currency))")
             }
         }
@@ -168,14 +168,14 @@ struct SpendingCalendarCard: View {
                           subtitle: "Últimas \(calendar.weeks.count) semanas · \(Money.format(calendar.total, currency: calendar.currency))")
                 Spacer()
                 Text(detail)
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.plex(.callout).monospacedDigit())
+                    .foregroundStyle(DS.mutedForeground)
                     .contentTransition(.numericText())
             }
             HStack(alignment: .top, spacing: 4) {
                 VStack(spacing: 4) {
                     ForEach(Array(Self.weekdays.enumerated()), id: \.offset) { _, day in
-                        Text(day).font(.caption2).foregroundStyle(.secondary).frame(width: 14, height: 18)
+                        Text(day).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground).frame(width: 14, height: 18)
                     }
                 }
                 ForEach(Array(calendar.weeks.enumerated()), id: \.offset) { _, week in
@@ -185,14 +185,14 @@ struct SpendingCalendarCard: View {
                 }
             }
             HStack(spacing: 4) {
-                Text("Menos").font(.caption2).foregroundStyle(.secondary)
+                Text("Menos").font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
                 ForEach([0.0, 0.25, 0.5, 0.75, 1.0], id: \.self) { level in
                     RoundedRectangle(cornerRadius: 3).fill(color(level)).frame(width: 12, height: 12)
                 }
-                Text("Más").font(.caption2).foregroundStyle(.secondary)
+                Text("Más").font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
             }
         }
-        .card(padding: 24)
+        .card()
     }
 
     private var detail: String {
@@ -206,7 +206,7 @@ struct SpendingCalendarCard: View {
             .fill(day.level.map(color) ?? .clear)
             .overlay {
                 if hovered?.id == day.id {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(.primary, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(DS.foreground, lineWidth: 1.5)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 18, maxHeight: 18)
@@ -217,8 +217,8 @@ struct SpendingCalendarCard: View {
             .accessibilityLabel("\(ShortDay.text(day.date)): \(Money.format(day.amount, currency: calendar.currency))")
     }
 
-    /// Gris para días sin gasto; rojo cada vez más intenso hasta el día de más gasto.
+    /// `muted` para días sin gasto; un solo slot de gráfica cada vez más intenso hasta el día de más gasto.
     private func color(_ level: Double) -> Color {
-        level == 0 ? Color.secondary.opacity(0.12) : Color.red.opacity(0.2 + 0.8 * level)
+        level == 0 ? DS.muted : DS.chart(0).opacity(0.2 + 0.8 * level)
     }
 }

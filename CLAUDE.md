@@ -53,12 +53,26 @@ hace que macOS registre el widget.
 Skills a usar para UI: `swiftui-expert-skill` (AvdLee), `swiftui-pro`, `swiftui-liquid-glass`,
 `macos-design-guidelines`.
 
-## Rediseño (28-sep-2026): hecho
+## Diseño: design system de Whisper Money (20-dic-2026)
+
+Antes de tocar UI lee la skill `.claude/skills/whisper-design-system/` (copia idéntica en
+`../wispr-android`). Neutral primero: grises, IBM Plex Sans (`Shared/Fonts/`, registrada con
+`DSFonts.register()` en la app y en el `WidgetBundle`), tarjetas con borde de 1 pt y sin sombra
+(`.card()` en `App/Views/Surface.swift`), verde solo para dinero a favor, ámbar para avisos y rojo
+solo para errores, nunca para gastos. Todos los colores salen de `Shared/DesignSystem.swift` (`DS.*`,
+`LabelPalette`); fuera de ese archivo no van colores del sistema (`.red`, `.green`…). Gráficas con
+la paleta `colorful`. Sin modo privacidad por ahora (decisión consciente).
 
 Target macOS 26. Cada pantalla es `XView` (carga en `LiveView`) + `XContent` pura con `#Preview` y
-datos sintéticos de `Shared/PreviewData.swift`. Tarjetas de material (`App/Views/Surface.swift`);
-el vidrio queda para sidebar y toolbar. Anillos en `Shared/BudgetStyle.swift`, compartidos con el
-widget; en modo tintado el exceso se lee por opacidad.
+datos sintéticos de `Shared/PreviewData.swift`. El vidrio queda para sidebar y toolbar. Anillos en
+`Shared/BudgetStyle.swift`, compartidos con el widget; en modo tintado el exceso se lee por opacidad.
+
+Capturas sin Xcode (solo Debug, datos sintéticos, al scratchpad):
+`WisprMoney.app/Contents/MacOS/WisprMoney -showcase <sección> -snapshot <ruta.png> -appearance light|dark`.
+La captura no incluye la barra lateral de vidrio. Si Xcode no tiene cuenta (falla la firma), compila
+ad-hoc para probar: `xcodebuild … CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= build` (sin Llavero compartido: solo sirve
+para el showcase).
 
 Pendiente de Diego: el `current` de `get_net_worth` no coincide con la suma de cuentas
 (préstamos y tarjetas como deuda). Patrimonio muestra la cifra de Wispr y, debajo, la suma propia.

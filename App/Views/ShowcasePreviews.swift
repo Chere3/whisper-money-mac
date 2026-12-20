@@ -15,6 +15,12 @@ enum ShowcaseMode {
     /// Con `-snapshot <ruta.png>`, la ventana se guarda a sí misma en PNG y la app se cierra. No pide
     /// permiso de grabación de pantalla porque solo dibuja su propia vista.
     static func snapshotIfRequested() {
+        // `-appearance light|dark` fuerza la apariencia, para revisar los dos temas.
+        switch UserDefaults.standard.string(forKey: "appearance") {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
         guard let path = UserDefaults.standard.string(forKey: "snapshot") else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))

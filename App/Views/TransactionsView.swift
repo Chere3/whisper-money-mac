@@ -43,28 +43,28 @@ struct TransactionsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             if tx.isSplitPart {
-                                Image(systemName: "scissors").foregroundStyle(.secondary).help("Parte de un movimiento dividido")
+                                Image(systemName: "scissors").foregroundStyle(DS.mutedForeground).help("Parte de un movimiento dividido")
                             }
                             Text(tx.description)
                             if let notes = tx.notes, !notes.isEmpty {
-                                Image(systemName: "note.text").foregroundStyle(.secondary).help(notes)
+                                Image(systemName: "note.text").foregroundStyle(DS.mutedForeground).help(notes)
                             }
                         }
                         if !tx.labels.isEmpty {
                             Text(tx.labels.map(\.name).joined(separator: ", "))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                         }
                     }
                 }
                 TableColumn("Cuenta", value: \.account).width(min: 90, ideal: 110)
                 TableColumn("Categoría") { tx in
-                    Text(tx.category ?? "Sin categoría").foregroundStyle(tx.category == nil ? .secondary : .primary)
+                    Text(tx.category ?? "Sin categoría").foregroundStyle(tx.category == nil ? DS.mutedForeground : DS.foreground)
                 }
                 .width(min: 100, ideal: 140)
                 TableColumn("Monto") { tx in
-                    Text(Money.format(tx.amount, currency: tx.currency))
+                    Text((tx.amount > 0 ? "+" : "") + Money.format(tx.amount, currency: tx.currency))
                         .monospacedDigit()
-                        .foregroundStyle(tx.amount < 0 ? Color.primary : Color.green)
+                        .foregroundStyle(tx.amount < 0 ? DS.foreground : DS.success)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .width(min: 90, ideal: 110)
@@ -91,7 +91,7 @@ struct TransactionsView: View {
             .safeAreaInset(edge: .top) {
                 if response.count >= filter.limit {
                     Text("Se muestran los primeros \(filter.limit). Filtra por cuenta o texto para ver el resto.")
-                        .font(.caption).foregroundStyle(.orange).padding(.top, 4)
+                        .font(.plex(.caption)).foregroundStyle(DS.warning).padding(.top, 4)
                 }
             }
         }
@@ -232,8 +232,8 @@ struct NewTransactionView: View {
             }
             TextField("Notas", text: $notes, axis: .vertical)
             Text("Wispr no deduplica: registra aquí solo lo que el banco no va a sincronizar.")
-                .font(.caption).foregroundStyle(.secondary)
-            if let error { Text(error).foregroundStyle(.red) }
+                .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
+            if let error { Text(error).foregroundStyle(DS.destructive) }
         }
         .formStyle(.grouped)
         .frame(width: 440)

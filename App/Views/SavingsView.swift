@@ -52,7 +52,7 @@ struct SavingsContent: View {
             }
             .padding(24)
         }
-        .pageBackground(.green)
+        .pageBackground()
     }
 
     private func thisMonth(_ m: MonthlySavingsResponse) -> some View {
@@ -63,12 +63,12 @@ struct SavingsContent: View {
                 if let last = m.lastMonth {
                     Pill(text: "Mes pasado: \(last.met) de \(last.total) \(last.total == 1 ? "meta cumplida" : "metas cumplidas")",
                          symbol: last.met == last.total ? "checkmark.seal.fill" : "seal",
-                         tint: last.met == last.total ? .green : .orange)
+                         tone: last.met == last.total ? .success : .warning)
                 }
             }
             HStack(alignment: .top, spacing: 32) {
                 Figure(label: "Ahorrado", value: Money.format(m.saved, currency: m.currency),
-                       size: .system(.largeTitle, design: .rounded))
+                       size: .large)
                 Figure(label: "Meta del mes", value: Money.format(m.target, currency: m.currency))
                 Figure(label: "Falta", value: Money.format(max(m.target - m.saved, 0), currency: m.currency))
                 if let days = m.daysLeft {
@@ -82,7 +82,7 @@ struct SavingsContent: View {
 
     private var archivedList: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Archivadas").font(.headline)
+            Text("Archivadas").font(.plex(size: 15).weight(.semibold))
             ForEach(archived) { goal in
                 HStack {
                     Text(goal.name)
@@ -92,7 +92,7 @@ struct SavingsContent: View {
                             .monospacedDigit()
                     }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.mutedForeground)
             }
         }
         .card()
@@ -112,14 +112,10 @@ struct SavingsGoalTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: goal.isMonthly ? "calendar.badge.clock" : "flag.checkered")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Color.green.gradient, in: .rect(cornerRadius: 8))
+                IconTile(symbol: goal.isMonthly ? "calendar.badge.clock" : "flag.checkered")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(goal.name).font(.headline)
-                    Text(goal.isMonthly ? "Meta mensual" : "Meta única").font(.caption).foregroundStyle(.secondary)
+                    Text(goal.name).font(.plex(size: 15).weight(.semibold))
+                    Text(goal.isMonthly ? "Meta mensual" : "Meta única").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 }
                 Spacer()
                 if let pill = statusPill { pill }
@@ -136,14 +132,14 @@ struct SavingsGoalTile: View {
     private var statusPill: Pill? {
         let status = goal.isMonthly ? goal.monthly?.current?.status : goal.progress?.status
         return switch status {
-        case "completed": Pill(text: "Completada", symbol: "checkmark.circle.fill", tint: .green)
-        case "ahead": Pill(text: "Adelantada", symbol: "hare.fill", tint: .green)
-        case "on_track": Pill(text: "A tiempo", tint: .blue)
-        case "behind": Pill(text: "Atrasada", symbol: "tortoise.fill", tint: .orange)
-        case "starting": Pill(text: "Empezando", tint: .secondary)
-        case "in_progress": Pill(text: "En curso", tint: .blue)
-        case "met": Pill(text: "Cumplida", symbol: "checkmark.circle.fill", tint: .green)
-        case "missed": Pill(text: "No cumplida", tint: .red)
+        case "completed": Pill(text: "Completada", symbol: "checkmark.circle.fill", tone: .success)
+        case "ahead": Pill(text: "Adelantada", symbol: "hare.fill", tone: .success)
+        case "on_track": Pill(text: "A tiempo")
+        case "behind": Pill(text: "Atrasada", symbol: "tortoise.fill", tone: .warning)
+        case "starting": Pill(text: "Empezando")
+        case "in_progress": Pill(text: "En curso")
+        case "met": Pill(text: "Cumplida", symbol: "checkmark.circle.fill", tone: .success)
+        case "missed": Pill(text: "No cumplida", tone: .warning)
         default: nil
         }
     }
@@ -151,10 +147,10 @@ struct SavingsGoalTile: View {
     private func oneOffBody(_ p: SavingsGoal.Progress) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(money(p.saved)).font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
-                Text("de \(money(p.target))").foregroundStyle(.secondary).monospacedDigit()
+                Text(money(p.saved)).font(.plex(size: 24).weight(.semibold).monospacedDigit())
+                Text("de \(money(p.target))").foregroundStyle(DS.mutedForeground).monospacedDigit()
                 Spacer()
-                Text(BudgetPeriod.percentText(p.fraction)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Text(BudgetPeriod.percentText(p.fraction)).font(.plex(.subheadline).monospacedDigit()).foregroundStyle(DS.mutedForeground)
             }
             UsageBar(fraction: p.fraction, fillIsGood: true)
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
@@ -171,7 +167,7 @@ struct SavingsGoalTile: View {
                     row("A este ritmo", "la alcanzas el \(ShortDay.text(estimated, withYear: true))")
                 }
             }
-            .font(.subheadline)
+            .font(.plex(.subheadline))
         }
     }
 
@@ -181,11 +177,11 @@ struct SavingsGoalTile: View {
             VStack(alignment: .leading, spacing: 10) {
                 if let current = monthly.current {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(money(current.saved)).font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
-                        Text("de \(money(current.target)) este mes").foregroundStyle(.secondary).monospacedDigit()
+                        Text(money(current.saved)).font(.plex(size: 24).weight(.semibold).monospacedDigit())
+                        Text("de \(money(current.target)) este mes").foregroundStyle(DS.mutedForeground).monospacedDigit()
                         Spacer()
                         if let days = current.daysLeft {
-                            Text("quedan \(days) \(days == 1 ? "día" : "días")").font(.subheadline).foregroundStyle(.secondary)
+                            Text("quedan \(days) \(days == 1 ? "día" : "días")").font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
                         }
                     }
                     UsageBar(fraction: current.fraction, fillIsGood: true)
@@ -201,15 +197,15 @@ struct SavingsGoalTile: View {
                         Label("racha de \(streak)", systemImage: "flame")
                     }
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.plex(.subheadline))
+                .foregroundStyle(DS.mutedForeground)
             }
         }
     }
 
     private func row(_ label: String, _ value: String) -> some View {
         GridRow {
-            Text(label).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(DS.mutedForeground)
             Text(value).monospacedDigit()
         }
     }
@@ -217,7 +213,7 @@ struct SavingsGoalTile: View {
     private func money(_ minor: Int) -> String { Money.format(minor, currency: currency) }
 }
 
-/// Un cuadro por mes: verde cumplido, rojo fallado, azul en curso, gris sin veredicto.
+/// Un cuadro por mes: `success` cumplido, `warning` fallado, `spent` en curso, `muted` sin veredicto.
 private struct MonthStrip: View {
     let months: ArraySlice<SavingsGoal.Month>
     let currency: String
@@ -226,7 +222,7 @@ private struct MonthStrip: View {
         HStack(spacing: 4) {
             ForEach(months) { month in
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(color(month.status).gradient)
+                    .fill(color(month.status))
                     .frame(width: 18, height: 18)
                     .help("\(label(month.month)): \(Money.format(month.saved, currency: currency)) de \(Money.format(month.target, currency: currency)) · \(statusText(month.status))")
             }
@@ -237,10 +233,10 @@ private struct MonthStrip: View {
 
     private func color(_ status: String) -> Color {
         switch status {
-        case "met": .green
-        case "missed": .red
-        case "in_progress": .blue
-        default: .gray.opacity(0.5)
+        case "met": DS.success
+        case "missed": DS.warning
+        case "in_progress": DS.spent
+        default: DS.muted
         }
     }
 

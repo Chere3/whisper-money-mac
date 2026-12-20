@@ -5,12 +5,19 @@ import WisprKit
 // Componentes compartidos por la app y el widget.
 
 enum BudgetTone {
-    /// Verde < 80 %, naranja 80–100 %, rojo si se excedió.
+    /// Color de las cifras (upstream `getBudgetSeverityColor`): `success` < 80 %, `warning` al 70 %
+    /// de 80 a 99 %, `warning` desde el 100 %. Nunca rojo: gastar no es un error.
     static func color(for fraction: Double?) -> Color {
-        guard let fraction else { return .gray }
-        if fraction > 1 { return .red }
-        if fraction >= 0.8 { return .orange }
-        return .green
+        guard let fraction else { return DS.mutedForeground }
+        if fraction >= 1 { return DS.warning }
+        if fraction >= 0.8 { return DS.warning.opacity(0.7) }
+        return DS.success
+    }
+
+    /// Relleno de anillos y barras: el token de progreso `spent`; `warning` al llegar al límite.
+    static func fill(for fraction: Double?) -> Color {
+        guard let fraction else { return DS.mutedForeground }
+        return fraction >= 1 ? DS.warning : DS.spent
     }
 }
 
@@ -23,13 +30,13 @@ struct BudgetRing: View {
 
     var body: some View {
         let value = max(fraction ?? 0, 0)
-        let tone = BudgetTone.color(for: fraction)
+        let tone = BudgetTone.fill(for: fraction)
         // En modo tintado/vidrio todo se vuelve blanco y solo sobrevive la opacidad: la primera
         // vuelta se atenúa al excederse para que la vuelta extra se distinga.
         let tinted = renderingMode != .fullColor
         ZStack {
             Circle()
-                .stroke(tone.opacity(0.2), lineWidth: lineWidth)
+                .stroke(DS.secondary, lineWidth: lineWidth)
             arc(to: min(value, 1), color: tone)
                 .opacity(tinted && value > 1 ? 0.4 : 1)
             if value > 1 {
@@ -44,7 +51,7 @@ struct BudgetRing: View {
     private func arc(to end: Double, color: Color) -> some View {
         Circle()
             .trim(from: 0, to: end)
-            .stroke(color.gradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             .rotationEffect(.degrees(-90))
             .widgetAccentable()
     }
@@ -54,7 +61,7 @@ struct BudgetRing: View {
 struct BudgetRingLabel: View {
     let fraction: Double?
     var lineWidth: CGFloat = 10
-    var font: Font = .system(.title3, design: .rounded)
+    var font: Font = .plex(.title3)
 
     var body: some View {
         BudgetRing(fraction: fraction, lineWidth: lineWidth)

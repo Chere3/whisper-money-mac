@@ -2,26 +2,29 @@ import SwiftUI
 import WidgetKit
 import WisprKit
 
-/// Barra de uso contra un límite (tarjetas, metas). Mismos tonos que los anillos de presupuesto.
-/// Pasado el 100 % la barra se llena y lleva un borde, así el exceso se lee también en modo tintado.
+/// Barra de progreso (`Progress` de upstream): pista `secondary`, relleno `primary` (o el color que
+/// se pida) y `warning` al llegar al límite. Pasado el 100 % la barra se llena y lleva un borde, así
+/// el exceso se lee también en modo tintado.
 struct UsageBar: View {
     let fraction: Double?
     var height: CGFloat = 8
     /// Para metas de ahorro: más lleno es mejor, así que no hay alarma por llenarla.
     var fillIsGood = false
+    /// Relleno mientras no se llegue al límite (`chart2` para el uso de tarjetas, como upstream).
+    var fill: Color = DS.primary
 
     var body: some View {
         let value = max(fraction ?? 0, 0)
-        let tone = fillIsGood ? Color.green : BudgetTone.color(for: fraction)
+        let tone = !fillIsGood && value >= 1 ? DS.warning : fill
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(tone.opacity(0.2))
+                Capsule().fill(DS.secondary)
                 Capsule()
-                    .fill(tone.gradient)
+                    .fill(tone)
                     .frame(width: max(geo.size.width * min(value, 1), value > 0 ? height : 0))
                     .widgetAccentable()
                 if value > 1 && !fillIsGood {
-                    Capsule().strokeBorder(.primary.opacity(0.6), lineWidth: 1.5)
+                    Capsule().strokeBorder(DS.foreground.opacity(0.6), lineWidth: 1.5)
                 }
             }
         }

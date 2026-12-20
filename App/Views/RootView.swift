@@ -36,11 +36,14 @@ struct RootView: View {
                     case .ahorro: SavingsView(service: service)
                     }
                 }
+                .font(.plex(.body))
+                .background(DS.background)
+                .tint(DS.primary)
                 .navigationTitle(model.section.title)
                 .toolbar {
                     if model.spaces.count > 1 && model.section.isWholeAccount {
                         ToolbarItem(placement: .navigation) {
-                            Pill(text: "Toda la cuenta", symbol: "square.stack.3d.up", tint: .secondary)
+                            Pill(text: "Toda la cuenta", symbol: "square.stack.3d.up")
                                 .help("Estas cifras cubren todos tus espacios")
                         }
                     }

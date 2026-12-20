@@ -59,6 +59,10 @@ struct CardsSavingsWidget: Widget {
 
 @main
 struct WisprWidgets: WidgetBundle {
+    init() {
+        DSFonts.register()
+    }
+
     var body: some Widget {
         BudgetsWidget()
         CardsSavingsWidget()

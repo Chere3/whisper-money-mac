@@ -5,12 +5,12 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "dollarsign.circle")
                 .font(.system(size: 48))
-                .foregroundStyle(.tint)
+                .foregroundStyle(DS.mutedForeground)
             Text("Conectar con Wispr Money")
-                .font(.title2.bold())
+                .font(.plex(.title2).weight(.semibold))
             Text("La app consulta tu servidor en vivo por MCP. El token se guarda en el Llavero de macOS; ningún dato financiero se guarda en la Mac.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.mutedForeground)
                 .frame(maxWidth: 420)
             ConnectionForm()
                 .frame(maxWidth: 440)
@@ -32,10 +32,10 @@ struct ConnectionForm: View {
             TextField("Endpoint MCP", text: $endpoint, prompt: Text("https://…/mcp"))
             SecureField("Token", text: $token)
             if let error {
-                Text(error).foregroundStyle(.red).font(.callout)
+                Text(error).foregroundStyle(DS.destructive).font(.plex(.callout))
             }
             if let keychainError = model.keychainError {
-                Text(keychainError).foregroundStyle(.orange).font(.callout)
+                Text(keychainError).foregroundStyle(DS.warning).font(.plex(.callout))
             }
             HStack {
                 Spacer()

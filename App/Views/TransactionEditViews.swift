@@ -5,7 +5,7 @@ import WisprKit
 /// también importados y partes de una división). Solo se mandan los cambios.
 struct TransactionEditView: View {
     let service: WisprService
-    let transaction: Transaction
+    let transaction: WisprKit.Transaction
     let categories: [WisprKit.Category]
     let labels: [LabelsResponse.Label]
     let onSaved: () -> Void
@@ -32,7 +32,7 @@ struct TransactionEditView: View {
                 LabeledContent("Fecha", value: ShortDay.text(transaction.date, withYear: true))
                 LabeledContent("Cuenta", value: transaction.account)
                 if transaction.isSplitPart {
-                    Text("Es una parte de un movimiento dividido.").font(.caption).foregroundStyle(.secondary)
+                    Text("Es una parte de un movimiento dividido.").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 }
             }
             Section {
@@ -48,10 +48,10 @@ struct TransactionEditView: View {
                     ForEach(choosableLabels) { label in
                         Toggle(isOn: binding(for: label.id)) {
                             HStack(spacing: 6) {
-                                Circle().fill(Color.named(label.color)).frame(width: 8, height: 8)
+                                Circle().fill(LabelPalette.dot(label.color)).frame(width: 8, height: 8)
                                 Text(label.name)
                                 if label.isArchived {
-                                    Text("archivada").font(.caption).foregroundStyle(.secondary)
+                                    Text("archivada").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                                 }
                             }
                         }
@@ -59,7 +59,7 @@ struct TransactionEditView: View {
                     }
                 }
             }
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error { Text(error).foregroundStyle(DS.destructive) }
         }
         .formStyle(.grouped)
         .frame(width: 460)
@@ -116,7 +116,7 @@ struct TransactionEditView: View {
 /// suma siempre cuadra con el original. Las etiquetas del original se copian a cada parte.
 struct SplitTransactionView: View {
     let service: WisprService
-    let transaction: Transaction
+    let transaction: WisprKit.Transaction
     let categories: [WisprKit.Category]
     let onSaved: () -> Void
 
@@ -158,7 +158,7 @@ struct SplitTransactionView: View {
                 HStack {
                     categoryPicker($restCategoryID)
                     Spacer()
-                    Text(restText).monospacedDigit().foregroundStyle(.secondary)
+                    Text(restText).monospacedDigit().foregroundStyle(DS.mutedForeground)
                 }
                 ForEach($drafts) { $draft in
                     HStack {
@@ -178,11 +178,11 @@ struct SplitTransactionView: View {
                     .disabled(drafts.count + 1 >= TransactionSplit.maxParts)
             }
             Text("Wispr reemplaza el movimiento por sus partes. Para deshacerlo usa «Unir partes» en cualquiera de ellas.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
             if case .failure(let problem) = result, drafts.contains(where: { $0.amount != nil }) {
-                Text(problem.localizedDescription).foregroundStyle(.orange)
+                Text(problem.localizedDescription).foregroundStyle(DS.warning)
             }
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error { Text(error).foregroundStyle(DS.destructive) }
         }
         .formStyle(.grouped)
         .frame(width: 480)

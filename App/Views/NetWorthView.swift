@@ -69,8 +69,9 @@ struct NetWorthBreakdown {
     private static func up(_ id: String) -> String { id + "+" }
     private static func down(_ id: String) -> String { id + "-" }
 
-    private static let assetColors: [Color] = [.blue, .teal, .cyan, .indigo, .mint, .green]
-    private static let debtColors: [Color] = [.red, .orange, .pink, .yellow, .brown, .purple]
+    /// Slots de gráfica: fríos para activos, cálidos para deudas.
+    private static let assetColors: [Color] = [0, 1, 5, 7, 4, 9].map(DS.chart)
+    private static let debtColors: [Color] = [3, 2, 6, 8].map(DS.chart)
 
     init(worth: NetWorthResponse, accounts: [Account]) {
         currency = worth.current.currencyCode
@@ -143,7 +144,7 @@ struct NetWorthContent: View {
             }
             .padding(24)
         }
-        .pageBackground(worth.current.current < 0 ? .red : .blue)
+        .pageBackground()
     }
 
     private func header(_ b: NetWorthBreakdown) -> some View {
@@ -151,19 +152,19 @@ struct NetWorthContent: View {
         let delta = c.current - c.previous
         let last = b.totals.last
         let total = VStack(alignment: .leading, spacing: 8) {
-            Text("Patrimonio neto").font(.subheadline).foregroundStyle(.secondary)
+            Text("Patrimonio neto").font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
             Text(Money.format(c.current, currency: c.currencyCode))
-                .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(c.current < 0 ? .red : .primary)
+                .font(.plex(size: 36).weight(.semibold).monospacedDigit())
+                .foregroundStyle(DS.foreground)
                 .lineLimit(1)
             Pill(text: "\(delta >= 0 ? "+" : "")\(Money.format(delta, currency: c.currencyCode)) vs. anterior",
                  symbol: delta >= 0 ? "arrow.up.right" : "arrow.down.right",
-                 tint: delta >= 0 ? .green : .red)
+                 tone: delta >= 0 ? .success : .muted)
         }
         let split = HStack(spacing: 32) {
             if let last {
                 Figure(label: "Activos", value: Money.format(last.assets, currency: b.currency))
-                Figure(label: "Deudas", value: Money.format(-last.debts, currency: b.currency), tint: .red)
+                Figure(label: "Deudas", value: Money.format(-last.debts, currency: b.currency))
             }
         }
         return VStack(alignment: .leading, spacing: 12) {
@@ -181,11 +182,11 @@ struct NetWorthContent: View {
             }
             if let last, last.net != c.current {
                 Text("La suma de tus cuentas da \(Money.format(last.net, currency: b.currency)): Wispr calcula este total con otro criterio.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.plex(.caption))
+                    .foregroundStyle(DS.mutedForeground)
             }
         }
-        .card(padding: 24)
+        .card()
     }
 
     private func chart(_ b: NetWorthBreakdown) -> some View {
@@ -203,24 +204,24 @@ struct NetWorthContent: View {
                         .opacity(0.8)
                 }
                 RuleMark(y: .value("Cero", 0))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.mutedForeground)
                     .lineStyle(StrokeStyle(lineWidth: 1))
                 ForEach(b.totals) { total in
                     LineMark(x: .value("Mes", total.date, unit: .month),
                              y: .value("Neto", Money.double(total.net, currency: b.currency)),
                              series: .value("Serie", "Neto"))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(DS.chartAccountLine)
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 }
                 if let focus {
                     RuleMark(x: .value("Mes", focus.date, unit: .month))
-                        .foregroundStyle(.secondary.opacity(0.5))
+                        .foregroundStyle(DS.mutedForeground.opacity(0.5))
                         .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                             tooltip(focus, currency: b.currency)
                         }
                     PointMark(x: .value("Mes", focus.date, unit: .month),
                               y: .value("Neto", Money.double(focus.net, currency: b.currency)))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(DS.chartAccountLine)
                         .symbolSize(70)
                 }
             }
@@ -245,46 +246,48 @@ struct NetWorthContent: View {
             }
             .frame(height: 320)
         }
-        .card(padding: 24)
+        .card()
     }
 
     private func tooltip(_ total: NetWorthBreakdown.Total, currency: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(total.date.formatted(.dateTime.month(.wide).year()).capitalized)
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
             Text(Money.format(total.net, currency: currency))
-                .font(.system(.headline, design: .rounded).monospacedDigit())
+                .font(.plex(.headline).weight(.semibold).monospacedDigit())
             Text("Activos \(Money.format(total.assets, currency: currency))")
-                .font(.caption.monospacedDigit())
+                .font(.plex(.caption).monospacedDigit())
             Text("Deudas \(Money.format(-total.debts, currency: currency))")
-                .font(.caption.monospacedDigit()).foregroundStyle(.red)
+                .font(.plex(.caption).monospacedDigit())
         }
         .padding(10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 12))
+        .background(DS.background, in: .rect(cornerRadius: DS.radiusMD))
+        .overlay(RoundedRectangle(cornerRadius: DS.radiusMD).strokeBorder(DS.border, lineWidth: 1))
+        .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
     }
 
     private func group(_ title: String, _ lines: [NetWorthBreakdown.Line], currency: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline)
+                Text(title).font(.plex(size: 15).weight(.semibold))
                 Spacer()
                 Text(Money.format(abs(lines.reduce(0) { $0 + $1.latest }), currency: currency))
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(title == "Deudas" ? .red : .primary)
+                    .font(.plex(size: 15).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(DS.foreground)
             }
             if lines.isEmpty {
-                Text("Nada por aquí").font(.callout).foregroundStyle(.secondary)
+                Text("Nada por aquí").font(.plex(.callout)).foregroundStyle(DS.mutedForeground)
             }
             ForEach(lines) { line in
                 HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 3).fill(line.color.gradient).frame(width: 10, height: 10)
+                    RoundedRectangle(cornerRadius: 3).fill(line.color).frame(width: 10, height: 10)
                     Text(line.name).lineLimit(1)
                     Spacer(minLength: 8)
                     Text(Money.format(abs(line.latest), currency: currency))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.mutedForeground)
                 }
-                .font(.callout)
+                .font(.plex(.callout))
             }
         }
         .card()

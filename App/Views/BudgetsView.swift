@@ -33,7 +33,7 @@ struct BudgetsContent: View {
                 }
                 .padding(24)
             }
-            .pageBackground(BudgetTone.color(for: BudgetSummary(response.budgets).fraction))
+            .pageBackground()
         }
     }
 }
@@ -45,17 +45,17 @@ private struct BudgetSummaryCard: View {
     var body: some View {
         HStack(spacing: 28) {
             BudgetRingLabel(fraction: summary.fraction, lineWidth: 16,
-                            font: .system(.title, design: .rounded))
+                            font: .plex(size: 24))
                 .frame(width: 140, height: 140)
             VStack(alignment: .leading, spacing: 10) {
-                Text("Gastado en el periodo").font(.subheadline).foregroundStyle(.secondary)
+                Text("Gastado en el periodo").font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
                 Text(Money.format(summary.spent, currency: currency))
-                    .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.plex(size: 36).weight(.semibold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text("de \(Money.format(summary.available, currency: currency)) presupuestados")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .font(.plex(.title3))
+                    .foregroundStyle(DS.mutedForeground)
                 // Si las píldoras no caben en una fila (ventana angosta), se apilan.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { pills }
@@ -65,20 +65,20 @@ private struct BudgetSummaryCard: View {
             }
             Spacer(minLength: 0)
         }
-        .card(padding: 24)
+        .card()
     }
 
     @ViewBuilder
     private var pills: some View {
         if summary.remaining < 0 {
             Pill(text: "Excedido \(Money.format(-summary.remaining, currency: currency))",
-                 symbol: "exclamationmark.triangle.fill", tint: .red)
+                 symbol: "exclamationmark.triangle.fill", tone: .warning)
         } else {
             Pill(text: "Quedan \(Money.format(summary.remaining, currency: currency))",
-                 symbol: "checkmark.circle.fill", tint: .green)
+                 symbol: "checkmark.circle.fill", tone: .success)
         }
         if summary.overCount > 0 {
-            Pill(text: "\(summary.overCount) de \(summary.activeCount) excedidos", tint: .red)
+            Pill(text: "\(summary.overCount) de \(summary.activeCount) excedidos", tone: .warning)
         }
         if let days = summary.daysLeft {
             Pill(text: days == 1 ? "Último día" : "Faltan \(days) días", symbol: "calendar")
@@ -96,15 +96,15 @@ private struct BudgetCard: View {
                 BudgetRingLabel(fraction: budget.currentPeriod?.spentFraction, lineWidth: 10)
                     .frame(width: 84, height: 84)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(budget.name).font(.title3.weight(.semibold))
+                    Text(budget.name).font(.plex(size: 15).weight(.semibold))
                     if let period = budget.currentPeriod {
                         Text(Money.format(period.spentAmount, currency: currency))
-                            .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
+                            .font(.plex(size: 24).weight(.semibold).monospacedDigit())
                         Text("de \(Money.format(period.available, currency: currency))")
-                            .font(.callout.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .font(.plex(.callout).monospacedDigit())
+                            .foregroundStyle(DS.mutedForeground)
                     } else {
-                        Text("Sin periodo activo hoy").foregroundStyle(.secondary)
+                        Text("Sin periodo activo hoy").foregroundStyle(DS.mutedForeground)
                     }
                 }
                 Spacer(minLength: 0)
@@ -114,24 +114,24 @@ private struct BudgetCard: View {
                     Text(period.isOver
                          ? "Excedido \(Money.format(-period.remainingAmount, currency: currency))"
                          : "Quedan \(Money.format(period.remainingAmount, currency: currency))")
-                        .font(.callout.weight(.medium).monospacedDigit())
-                        .foregroundStyle(period.isOver ? .red : .primary)
+                        .font(.plex(.callout).weight(.medium).monospacedDigit())
+                        .foregroundStyle(BudgetTone.color(for: period.spentFraction))
                     Spacer()
                     Text(period.rangeText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.plex(.caption))
+                        .foregroundStyle(DS.mutedForeground)
                 }
                 if period.processingHistorical {
                     Label("Wispr sigue asignando movimientos; el gasto puede cambiar.", systemImage: "hourglass")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                        .font(.plex(.caption))
+                        .foregroundStyle(DS.warning)
                 }
             }
             let tracked = budget.categories.map(\.name) + budget.labels.map { "#\($0.name)" }
             if !tracked.isEmpty {
                 Text(tracked.joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.plex(.caption))
+                    .foregroundStyle(DS.mutedForeground)
                     .lineLimit(2)
             }
         }

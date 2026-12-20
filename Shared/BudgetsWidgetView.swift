@@ -18,7 +18,6 @@ struct BudgetsEntry: TimelineEntry {
 /// Vista del widget "Presupuestos". Vive en Shared para poder previsualizarla desde la app.
 struct BudgetsWidgetView: View {
     @Environment(\.widgetFamily) private var environmentFamily
-    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: BudgetsEntry
     /// Solo para previews en la app: macOS no previsualiza extensiones de widget.
     var familyOverride: WidgetFamily?
@@ -46,16 +45,9 @@ struct BudgetsWidgetView: View {
         }
     }
 
-    /// En modo tintado/vidrio el sistema quita el fondo; el degradado solo va a todo color.
-    @ViewBuilder
+    /// Fondo liso del design system (en modo tintado/vidrio el sistema lo quita).
     private var background: some View {
-        if renderingMode == .fullColor, case .live(let response) = entry.state {
-            LinearGradient(colors: [BudgetTone.color(for: BudgetSummary(response.budgets).fraction).opacity(0.22), .clear],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .background(.fill.tertiary)
-        } else {
-            Rectangle().fill(.fill.tertiary)
-        }
+        DS.background
     }
 
     @ViewBuilder
@@ -66,7 +58,7 @@ struct BudgetsWidgetView: View {
             header
             if ordered.isEmpty {
                 Spacer()
-                Text("Sin presupuestos activos").font(.caption).foregroundStyle(.secondary)
+                Text("Sin presupuestos activos").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 Spacer()
             } else {
                 switch family {
@@ -80,16 +72,16 @@ struct BudgetsWidgetView: View {
 
     private var header: some View {
         HStack {
-            Text("Presupuestos").font(.caption.bold())
+            Text("Presupuestos").font(.plex(.caption).bold())
             Spacer()
-            Text(Stamp.time(entry.date)).font(.caption2).foregroundStyle(.secondary)
+            Text(Stamp.time(entry.date)).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
         }
     }
 
     private func small(_ summary: BudgetSummary, currency: String) -> some View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
-            BudgetRingLabel(fraction: summary.fraction, lineWidth: 12, font: .system(.title3, design: .rounded))
+            BudgetRingLabel(fraction: summary.fraction, lineWidth: 12, font: .plex(.title3))
                 .frame(width: 88, height: 88)
             Spacer(minLength: 0)
             balance(summary, currency: currency, font: .caption)
@@ -100,7 +92,7 @@ struct BudgetsWidgetView: View {
     private func medium(_ summary: BudgetSummary, _ budgets: [Budget], currency: String) -> some View {
         HStack(spacing: 14) {
             VStack(spacing: 6) {
-                BudgetRingLabel(fraction: summary.fraction, lineWidth: 12, font: .system(.title3, design: .rounded))
+                BudgetRingLabel(fraction: summary.fraction, lineWidth: 12, font: .plex(.title3))
                     .frame(width: 92, height: 92)
                 balance(summary, currency: currency, font: .caption2)
             }
@@ -110,9 +102,9 @@ struct BudgetsWidgetView: View {
                 ForEach(budgets) { budget in
                     VStack(spacing: 5) {
                         BudgetRingLabel(fraction: budget.currentPeriod?.spentFraction, lineWidth: 7,
-                                        font: .system(.caption, design: .rounded))
+                                        font: .plex(.caption))
                             .frame(width: 60, height: 60)
-                        Text(budget.name).font(.caption2).lineLimit(1)
+                        Text(budget.name).font(.plex(.caption2)).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -125,19 +117,19 @@ struct BudgetsWidgetView: View {
     private func large(_ summary: BudgetSummary, _ budgets: [Budget], currency: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
-                BudgetRingLabel(fraction: summary.fraction, lineWidth: 14, font: .system(.title2, design: .rounded))
+                BudgetRingLabel(fraction: summary.fraction, lineWidth: 14, font: .plex(.title2))
                     .frame(width: 112, height: 112)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Gastado").font(.caption).foregroundStyle(.secondary)
+                    Text("Gastado").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                     Text(Money.format(summary.spent, currency: currency))
-                        .font(.system(.title, design: .rounded).bold().monospacedDigit())
+                        .font(.plex(.title).bold().monospacedDigit())
                         .minimumScaleFactor(0.6)
                         .widgetAccentable()
                     Text("de \(Money.format(summary.available, currency: currency))")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.plex(.caption).monospacedDigit()).foregroundStyle(DS.mutedForeground)
                     if summary.overCount > 0 {
                         Text("\(summary.overCount) de \(summary.activeCount) excedidos")
-                            .font(.caption.weight(.medium)).foregroundStyle(.red)
+                            .font(.plex(.caption).weight(.medium)).foregroundStyle(DS.warning)
                     }
                 }
             }
@@ -149,12 +141,12 @@ struct BudgetsWidgetView: View {
                         BudgetRing(fraction: period.spentFraction, lineWidth: 5)
                             .frame(width: 30, height: 30)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(budget.name).font(.caption.weight(.medium)).lineLimit(1)
+                            Text(budget.name).font(.plex(.caption).weight(.medium)).lineLimit(1)
                             remaining(period, currency: currency)
                         }
                         Spacer(minLength: 4)
                         Text(period.percentText)
-                            .font(.system(.callout, design: .rounded).bold().monospacedDigit())
+                            .font(.plex(.callout).bold().monospacedDigit())
                             .foregroundStyle(BudgetTone.color(for: period.spentFraction))
                     }
                 }
@@ -168,7 +160,7 @@ struct BudgetsWidgetView: View {
              ? "Excedido \(Money.format(-summary.remaining, currency: currency))"
              : "Quedan \(Money.format(summary.remaining, currency: currency))")
             .font(font.weight(.semibold).monospacedDigit())
-            .foregroundStyle(summary.remaining < 0 ? .red : .primary)
+            .foregroundStyle(summary.remaining < 0 ? DS.warning : DS.foreground)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }
@@ -177,15 +169,15 @@ struct BudgetsWidgetView: View {
         Text(period.isOver
              ? "Excedido \(Money.format(-period.remainingAmount, currency: currency))"
              : "Quedan \(Money.format(period.remainingAmount, currency: currency))")
-            .font(.caption2.monospacedDigit())
-            .foregroundStyle(period.isOver ? .red : .secondary)
+            .font(.plex(.caption2).monospacedDigit())
+            .foregroundStyle(period.isOver ? DS.warning : DS.mutedForeground)
     }
 
     private func message(_ text: String, symbol: String, title: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(.orange).widgetAccentable()
-            if let title { Text(title).font(.caption.bold()) }
-            Text(text).font(.caption2).foregroundStyle(.secondary).lineLimit(4)
+            Image(systemName: symbol).font(.title3).foregroundStyle(title == nil ? DS.mutedForeground : DS.destructive).widgetAccentable()
+            if let title { Text(title).font(.plex(.caption).bold()) }
+            Text(text).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground).lineLimit(4)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -53,11 +53,11 @@ struct CashflowContent: View {
             VStack(alignment: .leading, spacing: 20) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 16)], spacing: 16) {
                     StatCard(title: "Ingresos", value: s.current.income, previous: s.previous.income,
-                             currency: currency, tint: .green, higherIsBetter: true)
+                             currency: currency, tint: DS.success, higherIsBetter: true)
                     StatCard(title: "Gastos", value: s.current.expense, previous: s.previous.expense,
-                             currency: currency, tint: .red, higherIsBetter: false)
+                             currency: currency, tint: DS.foreground, higherIsBetter: false)
                     StatCard(title: "Neto", value: s.current.net, previous: s.previous.net,
-                             currency: currency, tint: s.current.net < 0 ? .red : .primary, higherIsBetter: true)
+                             currency: currency, tint: DS.foreground, higherIsBetter: true)
                     savingsRate(s)
                 }
                 if s.current.hasExpenseSplit {
@@ -72,16 +72,14 @@ struct CashflowContent: View {
             }
             .padding(24)
         }
-        .pageBackground(s.current.net < 0 ? .red : .green)
+        .pageBackground()
     }
 
     private func savingsRate(_ s: CashflowResponse.Summary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Figure(label: "Tasa de ahorro",
                    value: s.current.savingsRate.map { "\($0.formatted(.number.precision(.fractionLength(1)))) %" } ?? "—")
-            Gauge(value: min(max(s.current.savingsRate ?? 0, 0), 100), in: 0...100) { EmptyView() }
-                .gaugeStyle(.accessoryLinearCapacity)
-                .tint(.green)
+            UsageBar(fraction: min(max(s.current.savingsRate ?? 0, 0), 100) / 100, fillIsGood: true)
             Spacer(minLength: 0)
         }
         .card()
@@ -91,15 +89,15 @@ struct CashflowContent: View {
         let sorted = categories.sorted { $0.amount > $1.amount }
         return VStack(alignment: .leading, spacing: 16) {
             CardTitle(title: "Gasto por categoría", subtitle: month.formatted(.dateTime.month(.wide).year()).capitalized)
-            Chart(sorted) { item in
+            Chart(Array(sorted.enumerated()), id: \.element.id) { index, item in
                 BarMark(x: .value("Monto", Money.double(item.amount, currency: currency)),
                         y: .value("Categoría", item.category.name))
-                    .foregroundStyle(Color.named(item.category.color).gradient)
+                    .foregroundStyle(LabelPalette.dot(item.category.color, index: index))
                     .clipShape(.rect(cornerRadius: 5))
                     .annotation(position: .trailing, spacing: 6) {
                         Text(Money.format(item.amount, currency: currency))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .font(.plex(.caption).monospacedDigit())
+                            .foregroundStyle(DS.mutedForeground)
                     }
             }
             .chartXAxis(.hidden)
@@ -116,17 +114,17 @@ struct CashflowContent: View {
                             HStack {
                                 Text("Desglose de \(item.category.name)")
                                 Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                                Image(systemName: "chevron.right").foregroundStyle(DS.mutedForeground)
                             }
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .font(.callout)
+                        .font(.plex(.callout))
                     }
                 }
             }
         }
-        .card(padding: 24)
+        .card()
     }
 
     private func trend(_ points: [CashflowResponse.TrendPoint]) -> some View {
@@ -142,7 +140,7 @@ struct CashflowContent: View {
                     .position(by: .value("Tipo", "Gastos"))
                     .clipShape(.rect(cornerRadius: 4))
             }
-            .chartForegroundStyleScale(["Ingresos": Color.green.gradient, "Gastos": Color.red.gradient])
+            .chartForegroundStyleScale(["Ingresos": DS.chartIncome, "Gastos": DS.chartExpense])
             .chartLegend(position: .top, alignment: .leading)
             .chartYAxis {
                 AxisMarks { value in
@@ -156,7 +154,7 @@ struct CashflowContent: View {
             }
             .frame(height: 240)
         }
-        .card(padding: 24)
+        .card()
     }
 
     /// "2026-04" → "abr".
@@ -181,10 +179,10 @@ private struct StatCard: View {
             if delta != 0 {
                 Pill(text: "\(delta > 0 ? "+" : "")\(Money.format(delta, currency: currency))",
                      symbol: delta > 0 ? "arrow.up.right" : "arrow.down.right",
-                     tint: good ? .green : .red)
+                     tone: good ? .success : .muted)
                     .help("Contra el periodo anterior: \(Money.format(previous, currency: currency))")
             } else {
-                Text("Igual que el periodo anterior").font(.caption).foregroundStyle(.secondary)
+                Text("Igual que el periodo anterior").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
             }
             Spacer(minLength: 0)
         }
@@ -217,23 +215,6 @@ private struct SubcategoryView: View {
     }
 }
 
-extension Color {
-    /// Colores con nombre de Tailwind que usa Wispr para sus categorías.
-    static func named(_ name: String?) -> Color {
-        switch name {
-        case "red", "rose": .red
-        case "orange", "amber": .orange
-        case "yellow": .yellow
-        case "lime", "green", "emerald": .green
-        case "teal", "cyan": .teal
-        case "sky", "blue": .blue
-        case "indigo", "violet": .indigo
-        case "purple", "fuchsia": .purple
-        case "pink": .pink
-        default: .gray
-        }
-    }
-}
 
 #if DEBUG
 extension PreviewData {

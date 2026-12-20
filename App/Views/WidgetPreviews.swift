@@ -1,6 +1,7 @@
 #if DEBUG
 import SwiftUI
 import WidgetKit
+import WisprKit
 
 // macOS no previsualiza extensiones de widget: esta galería dibuja la vista del widget desde la
 // app, a los tamaños del escritorio, con datos sintéticos. La prueba final es el widget real.
@@ -21,7 +22,7 @@ private struct WidgetFrame<Content: View>: View {
         content(family)
             .padding(16)
             .frame(width: size.width, height: size.height)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 24))
+            .background(DS.background, in: .rect(cornerRadius: 24))
             .clipShape(.rect(cornerRadius: 24))
     }
 }

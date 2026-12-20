@@ -39,7 +39,7 @@ struct AccountsContent: View {
             }
             .padding(24)
         }
-        .pageBackground(.teal)
+        .pageBackground()
     }
 
     @ViewBuilder
@@ -48,10 +48,10 @@ struct AccountsContent: View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(.headline)
+                    Text(title).font(.plex(size: 15).weight(.semibold))
                     Spacer()
                     Text("\(rows.count) \(rows.count == 1 ? "cuenta" : "cuentas")")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
                 }
                 .padding(.bottom, 8)
                 ForEach(rows) { account in
@@ -59,7 +59,7 @@ struct AccountsContent: View {
                     if account.id != rows.last?.id { Divider().padding(.leading, 44) }
                 }
                 if let note {
-                    Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+                    Text(note).font(.plex(.caption)).foregroundStyle(DS.mutedForeground).padding(.top, 8)
                 }
             }
             .card()
@@ -68,14 +68,10 @@ struct AccountsContent: View {
 
     private func row(_ account: Account) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol(for: account))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(tint(for: account).gradient, in: .rect(cornerRadius: 8))
+            IconTile(symbol: symbol(for: account))
             VStack(alignment: .leading, spacing: 1) {
-                Text(account.name).font(.body.weight(.medium))
-                Text(account.bank ?? account.type).font(.caption).foregroundStyle(.secondary)
+                Text(account.name).font(.plex(.body).weight(.medium))
+                Text(account.bank ?? account.type).font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
             }
             Spacer()
             if account.isCreditCard {
@@ -83,10 +79,10 @@ struct AccountsContent: View {
                 cardUsage(account)
             } else if let balance = snapshot.balances[account.id] {
                 Text(Money.format(balance, currency: account.currency))
-                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(balance < 0 ? .red : .primary)
+                    .font(.plex(.body).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(DS.foreground)
             } else {
-                Text("sin saldo").foregroundStyle(.tertiary)
+                Text("sin saldo").foregroundStyle(DS.mutedForeground)
             }
         }
         .padding(.vertical, 6)
@@ -97,17 +93,17 @@ struct AccountsContent: View {
         if let usage = account.creditCardUsage {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(Money.format(usage.used, currency: account.currency))
-                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(usage.isOverLimit ? .red : .primary)
+                    .font(.plex(.body).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(usage.isOverLimit ? DS.warning : DS.foreground)
                 if let limit = usage.limit {
                     Text("en uso de \(Money.format(limit, currency: account.currency))")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.plex(.caption).monospacedDigit()).foregroundStyle(DS.mutedForeground)
                 } else {
-                    Text("en uso").font(.caption).foregroundStyle(.secondary)
+                    Text("en uso").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 }
             }
         } else {
-            Text("sin uso reportado").foregroundStyle(.tertiary)
+            Text("sin uso reportado").foregroundStyle(DS.mutedForeground)
         }
     }
 
@@ -119,16 +115,6 @@ struct AccountsContent: View {
         case "cash": "dollarsign"
         case "investment": "chart.line.uptrend.xyaxis"
         default: "wallet.pass.fill"
-        }
-    }
-
-    private func tint(for account: Account) -> Color {
-        switch account.type {
-        case "credit_card": .orange
-        case "loan": .red
-        case "savings": .indigo
-        case "cash": .green
-        default: .blue
         }
     }
 }

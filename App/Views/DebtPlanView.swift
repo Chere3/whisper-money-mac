@@ -49,7 +49,7 @@ struct DebtPlanContent: View {
             }
             .padding(24)
         }
-        .pageBackground(.orange)
+        .pageBackground()
     }
 
     // MARK: Encabezado
@@ -61,15 +61,15 @@ struct DebtPlanContent: View {
             CardTitle(title: "Plan de deudas", subtitle: plan.planDate.map { "Aprobado \(day($0, withYear: true))" })
             Text(plan.checkedAt.map { "Revisado automáticamente el \(day($0, withYear: true))" }
                  ?? "Aún sin revisión automática")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
             if let goal = plan.summary["goal"] {
-                Text(goal).font(.title3.weight(.semibold))
+                Text(goal).font(.plex(.title3).weight(.semibold))
             }
             HStack(spacing: 12) {
-                ProgressView(value: Double(completed), total: Double(max(total, 1)))
+                UsageBar(fraction: Double(completed) / Double(max(total, 1)), fillIsGood: true)
                 Text("\(completed) de \(total) pasos")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.plex(.subheadline).monospacedDigit())
+                    .foregroundStyle(DS.mutedForeground)
                     .fixedSize()
             }
         }
@@ -83,23 +83,23 @@ struct DebtPlanContent: View {
         let overdue = pending.filter(plan.isUnseen).count
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Próximos pagos").font(.headline)
+                Text("Próximos pagos").font(.plex(size: 15).weight(.semibold))
                 Spacer()
                 if overdue > 0 {
                     Pill(text: "\(overdue) \(overdue == 1 ? "no visto" : "no vistos")",
-                         symbol: "exclamationmark.circle.fill", tint: .red)
+                         symbol: "exclamationmark.circle.fill", tone: .warning)
                 }
             }
             .padding(.bottom, 8)
             if pending.isEmpty {
-                Text("Todos los pasos del plan están hechos.").foregroundStyle(.secondary)
+                Text("Todos los pasos del plan están hechos.").foregroundStyle(DS.mutedForeground)
             }
             ForEach(pending) { step in
                 pendingRow(step)
             }
             let completed = plan.completed
             if !completed.isEmpty {
-                Text("Hechos (\(completed.count))").font(.subheadline.weight(.medium))
+                Text("Hechos (\(completed.count))").font(.plex(.subheadline).weight(.medium))
                     .padding(.top, 14).padding(.bottom, 4)
                 ForEach(completed) { step in
                     doneRow(step)
@@ -113,45 +113,45 @@ struct DebtPlanContent: View {
         let isOverdue = plan.isUnseen(step)
         return HStack(spacing: 10) {
             Image(systemName: isOverdue ? "exclamationmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(isOverdue ? .red : .secondary)
+                .font(.plex(.title3))
+                .foregroundStyle(isOverdue ? DS.warning : DS.mutedForeground)
             Text(day(step.date))
-                .font(.subheadline.weight(isOverdue ? .semibold : .regular).monospacedDigit())
-                .foregroundStyle(isOverdue ? .red : .secondary)
+                .font(.plex(.subheadline).weight(isOverdue ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(isOverdue ? DS.warning : DS.mutedForeground)
                 .frame(width: 52, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(Text(step.account).fontWeight(.semibold)) · \(step.what)").lineLimit(2)
                 if isOverdue, let checked = plan.checkedAt {
-                    Text("No visto al \(day(checked, withYear: true))").font(.caption).foregroundStyle(.red)
+                    Text("No visto al \(day(checked, withYear: true))").font(.plex(.caption)).foregroundStyle(DS.warning)
                 }
             }
             Spacer(minLength: 8)
             if let flag = step.flag {
-                Pill(text: flag.title, tint: flag.tint)
+                Pill(text: flag.title, tone: flag.tone)
             }
             if step.amount != 0 {
                 Text(Money.format(step.amount, currency: DebtPlan.currency))
-                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
+                    .font(.plex(.body).weight(.semibold).monospacedDigit())
                     .fixedSize()
             }
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 8)
-        .background(isOverdue ? Color.red.opacity(0.1) : .clear, in: .rect(cornerRadius: 10))
+        .background(isOverdue ? DS.warning.opacity(0.1) : .clear, in: .rect(cornerRadius: DS.radiusMD))
     }
 
     private func doneRow(_ step: DebtPlan.Step) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
-                .foregroundStyle(.green)
+                .font(.plex(.title3))
+                .foregroundStyle(DS.success)
             Text(day(step.date))
-                .font(.subheadline.monospacedDigit())
+                .font(.plex(.subheadline).monospacedDigit())
                 .frame(width: 52, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(step.account) · \(step.what)").lineLimit(1)
                 if let evidence = plan.doneInfo[step.id] {
-                    Text(evidence).font(.caption).lineLimit(2)
+                    Text(evidence).font(.plex(.caption)).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
@@ -159,7 +159,7 @@ struct DebtPlanContent: View {
                 Text(Money.format(step.amount, currency: DebtPlan.currency)).monospacedDigit().fixedSize()
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(DS.mutedForeground)
         .padding(.vertical, 4)
         .padding(.horizontal, 8)
     }
@@ -168,27 +168,23 @@ struct DebtPlanContent: View {
 
     private var debts: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Deudas").font(.headline).padding(.bottom, 8)
+            Text("Deudas").font(.plex(size: 15).weight(.semibold)).padding(.bottom, 8)
             ForEach(plan.debts) { debt in
                 HStack(spacing: 12) {
-                    Image(systemName: debt.kind == "loan" ? "banknote.fill" : "creditcard.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
-                        .background((debt.kind == "loan" ? Color.red : .orange).gradient, in: .rect(cornerRadius: 8))
+                    IconTile(symbol: debt.kind == "loan" ? "banknote.fill" : "creditcard.fill")
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(debt.name).font(.body.weight(.medium))
+                        Text(debt.name).font(.plex(.body).weight(.medium))
                         Text("Liquidar: \(debt.payoff.map { day($0, withYear: true) } ?? "cada mes")")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                     }
                     Spacer(minLength: 8)
                     if let flag = debt.flag {
-                        Pill(text: flag.title, tint: flag.tint)
+                        Pill(text: flag.title, tone: flag.tone)
                     }
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(Money.format(debt.amount, currency: DebtPlan.currency))
-                            .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                        Text("al \(day(debt.asOf))").font(.caption).foregroundStyle(.secondary)
+                            .font(.plex(.body).weight(.semibold).monospacedDigit())
+                        Text("al \(day(debt.asOf))").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                     }
                     .fixedSize()
                 }
@@ -196,10 +192,10 @@ struct DebtPlanContent: View {
             }
             Divider().padding(.vertical, 6)
             HStack(alignment: .firstTextBaseline) {
-                Text("Total (sin las que se pagan cada mes)").foregroundStyle(.secondary)
+                Text("Total (sin las que se pagan cada mes)").foregroundStyle(DS.mutedForeground)
                 Spacer()
                 Text(Money.format(plan.totalDebt, currency: DebtPlan.currency))
-                    .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                    .font(.plex(.title3).weight(.semibold).monospacedDigit())
             }
         }
         .card()
@@ -214,11 +210,11 @@ struct DebtPlanContent: View {
         }
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Reglas").font(.headline)
+                Text("Reglas").font(.plex(size: 15).weight(.semibold))
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
                     ForEach(entries, id: \.label) { entry in
                         GridRow {
-                            Text(entry.label).font(.subheadline).foregroundStyle(.secondary)
+                            Text(entry.label).font(.plex(.subheadline)).foregroundStyle(DS.mutedForeground)
                             Text(entry.text).fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -250,13 +246,10 @@ private extension DebtPlan.Flag {
         }
     }
 
-    var tint: Color {
+    var tone: Pill.Tone {
         switch self {
-        case .estimate: .blue
-        case .conditional: .purple
-        case .late: .red
-        case .check: .orange
-        case .other: .secondary
+        case .estimate, .conditional, .other: .secondary
+        case .late, .check: .warning
         }
     }
 }

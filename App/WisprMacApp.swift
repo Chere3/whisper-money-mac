@@ -6,6 +6,10 @@ struct WisprMacApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        DSFonts.register()
+    }
+
     var body: some Scene {
         WindowGroup("Wispr Money") {
             Group {
