@@ -81,3 +81,20 @@ extension HandshakeTests {
         ])
     }
 }
+
+extension HandshakeTests {
+    @Test func spaceGoesOnlyToSpaceScopedTools() async throws {
+        FakeMCPServer.toolCalls = []
+        let shared = makeService().inSpace("sp2")
+        _ = try await shared.budgets()                                  // toda la cuenta: sin space
+        try await shared.categorize(transactionID: "t1", categoryID: "c1")
+        _ = try await makeService().budgets()                           // personal: nunca manda space
+        try await makeService().deleteTransaction(id: "t1")
+        #expect(FakeMCPServer.toolCalls.map(\.arguments) == [
+            "{}",
+            #"{"category_id":"c1","space":"sp2","transaction_id":"t1"}"#,
+            "{}",
+            #"{"transaction_id":"t1"}"#,
+        ])
+    }
+}

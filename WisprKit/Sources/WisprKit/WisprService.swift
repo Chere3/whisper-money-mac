@@ -2,10 +2,26 @@ import Foundation
 
 /// Operaciones de Wispr Money. Cada método es una llamada en vivo al servidor; nada se guarda.
 public struct WisprService: Sendable {
-    private let client: MCPClient
+    /// Herramientas que aceptan `space`. Las demás (presupuestos, flujo, patrimonio, gasto por
+    /// categoría o etiqueta, tarjetas, ahorro del mes) cubren toda la cuenta y no lo reciben.
+    static let spaceScopedTools: Set<String> = [
+        "search_transactions", "list_accounts", "list_categories", "list_labels", "list_savings_goals",
+        "aggregate_transactions", "create_transaction", "update_transaction", "delete_transaction",
+        "split_transaction", "merge_transaction_splits", "categorize_transaction", "label_transaction",
+    ]
 
-    public init(client: MCPClient) {
+    private let client: MCPClient
+    /// Espacio en el que se consulta y escribe; `nil` = el personal (el predeterminado del servidor).
+    public let space: String?
+
+    public init(client: MCPClient, space: String? = nil) {
         self.client = client
+        self.space = space
+    }
+
+    /// El mismo cliente (y su sesión MCP) apuntando a otro espacio.
+    public func inSpace(_ space: String?) -> WisprService {
+        WisprService(client: client, space: space)
     }
 
     public init(credentials: Credentials) {
@@ -30,7 +46,7 @@ public struct WisprService: Sendable {
 
     /// Crea un movimiento manual. Wispr no deduplica: solo para lo que el banco no va a sincronizar.
     public func createTransaction(_ new: NewTransaction) async throws {
-        _ = try await client.callTool("create_transaction", arguments: new.arguments)
+        try await write("create_transaction", new.arguments)
     }
 
     public func cashflow(from: String, to: String) async throws -> CashflowResponse {
@@ -58,17 +74,21 @@ public struct WisprService: Sendable {
         try await call("spending_by_label", ["from": .string(from), "to": .string(to)])
     }
 
-    public func labels(space: String? = nil) async throws -> LabelsResponse {
-        try await call("list_labels", spaced([:], space))
+    public func labels() async throws -> LabelsResponse {
+        try await call("list_labels")
+    }
+
+    /// Espacios a los que el usuario tiene acceso (personal y compartidos).
+    public func spaces() async throws -> SpacesResponse {
+        try await call("list_spaces")
     }
 
     /// Suma y cuenta de los movimientos agrupados por hasta dos dimensiones (a lo más un periodo).
-    public func aggregate(from: String, to: String, groupBy: [String], types: [String] = [],
-                          space: String? = nil) async throws -> AggregateResponse {
+    public func aggregate(from: String, to: String, groupBy: [String], types: [String] = []) async throws -> AggregateResponse {
         var args: [String: JSONValue] = ["from": .string(from), "to": .string(to),
                                          "group_by": .array(groupBy.map(JSONValue.string))]
         if !types.isEmpty { args["types"] = .array(types.map(JSONValue.string)) }
-        return try await call("aggregate_transactions", spaced(args, space))
+        return try await call("aggregate_transactions", args)
     }
 
     public func savingsGoals() async throws -> SavingsGoalsResponse {
@@ -92,9 +112,9 @@ public struct WisprService: Sendable {
         return try DebtPlanParser.plan(widgetID: widgetID, fromWidget: data)
     }
 
-    /// Agrega `space` a los argumentos de las herramientas que lo aceptan (sin él: el espacio personal).
-    private func spaced(_ args: [String: JSONValue], _ space: String?) -> [String: JSONValue] {
-        guard let space else { return args }
+    /// Agrega `space` si la herramienta lo acepta y hay uno elegido (sin él: el espacio personal).
+    private func spaced(_ tool: String, _ args: [String: JSONValue]) -> [String: JSONValue] {
+        guard let space, Self.spaceScopedTools.contains(tool) else { return args }
         var args = args
         args["space"] = .string(space)
         return args
@@ -102,11 +122,11 @@ public struct WisprService: Sendable {
 
     /// Herramienta de escritura: solo importa que no falle.
     func write(_ tool: String, _ arguments: [String: JSONValue]) async throws {
-        _ = try await client.callTool(tool, arguments: arguments)
+        _ = try await client.callTool(tool, arguments: spaced(tool, arguments))
     }
 
     private func call<T: Decodable>(_ tool: String, _ arguments: [String: JSONValue] = [:]) async throws -> T {
-        let data = try await client.callTool(tool, arguments: arguments)
+        let data = try await client.callTool(tool, arguments: spaced(tool, arguments))
         return try WisprDecoder.decode(T.self, from: data)
     }
 }

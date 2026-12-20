@@ -12,6 +12,17 @@ struct RootView: View {
                     Label(section.title, systemImage: section.symbol).tag(section)
                 }
                 .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+                .safeAreaInset(edge: .bottom) {
+                    if model.spaces.count > 1 {
+                        Picker("Espacio", selection: $model.spaceID) {
+                            ForEach(model.spaces) { space in
+                                Text(space.name).tag(space.isPersonal ? String?.none : Optional(space.id))
+                            }
+                        }
+                        .help("Cuentas, movimientos y metas del espacio elegido")
+                        .padding(12)
+                    }
+                }
             } detail: {
                 NavigationStack {
                     switch model.section {
@@ -26,6 +37,16 @@ struct RootView: View {
                     }
                 }
                 .navigationTitle(model.section.title)
+                .toolbar {
+                    if model.spaces.count > 1 && model.section.isWholeAccount {
+                        ToolbarItem(placement: .navigation) {
+                            Pill(text: "Toda la cuenta", symbol: "square.stack.3d.up", tint: .secondary)
+                                .help("Estas cifras cubren todos tus espacios")
+                        }
+                    }
+                }
+                // Al cambiar de espacio cada pantalla se vuelve a crear y consulta de nuevo.
+                .id(model.spaceID)
             }
         } else {
             SetupView()

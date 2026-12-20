@@ -47,14 +47,30 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .ahorro: "8"
         }
     }
+
+    /// Pantallas cuyas cifras cubren toda la cuenta, sin importar el espacio elegido.
+    var isWholeAccount: Bool {
+        switch self {
+        case .presupuestos, .flujo, .patrimonio, .tarjetas: true
+        case .cuentas, .movimientos, .deudas, .ahorro: false
+        }
+    }
 }
 
 @MainActor
 @Observable
 final class AppModel {
     var section: AppSection = .presupuestos
-    private(set) var service: WisprService?
     private(set) var endpoint: URL?
+    private var baseService: WisprService?
+    /// Espacios disponibles; el selector solo aparece si hay más de uno.
+    private(set) var spaces: [SpacesResponse.Space] = []
+    /// Espacio elegido (`nil` = personal). Es una preferencia, no un dato financiero.
+    var spaceID: String? = UserDefaults.standard.string(forKey: "spaceID") {
+        didSet { UserDefaults.standard.set(spaceID, forKey: "spaceID") }
+    }
+
+    var service: WisprService? { baseService?.inSpace(spaceID) }
     var keychainError: String?
 
     private let store = CredentialStore.fromBundle()
@@ -79,7 +95,8 @@ final class AppModel {
 
     func disconnect() {
         try? store.delete()
-        service = nil
+        baseService = nil
+        spaces = []
         endpoint = nil
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -90,7 +107,15 @@ final class AppModel {
     }
 
     private func use(_ credentials: Credentials) {
-        service = WisprService(credentials: credentials)
+        baseService = WisprService(credentials: credentials)
         endpoint = credentials.endpoint
+        Task { await loadSpaces() }
+    }
+
+    func loadSpaces() async {
+        guard let baseService, let list = try? await baseService.spaces().spaces else { return }
+        spaces = list
+        // Si el espacio guardado ya no existe, vuelve al personal.
+        if let spaceID, !list.contains(where: { $0.id == spaceID }) { self.spaceID = nil }
     }
 }

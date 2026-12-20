@@ -20,6 +20,19 @@ public struct LabelSpendingResponse: Decodable, Sendable {
     }
 }
 
+public struct SpacesResponse: Decodable, Sendable {
+    public let spaces: [Space]
+
+    public struct Space: Decodable, Sendable, Identifiable, Hashable {
+        public let id: String
+        public let name: String
+        public let personal: Bool?
+        public let isCurrent: Bool?
+
+        public var isPersonal: Bool { personal ?? false }
+    }
+}
+
 public struct LabelsResponse: Decodable, Sendable {
     public let labels: [Label]
 

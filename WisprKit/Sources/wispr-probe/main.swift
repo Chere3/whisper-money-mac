@@ -91,6 +91,8 @@ do {
             let tagged = try await service.transactions(filter)
             print("OK search_transactions(label_ids): \(tagged.transactions.count) movimientos")
         }
+        let spaces = try await service.spaces()
+        print("OK list_spaces: \(spaces.spaces.count) espacios")
         print("Conexión directa verificada.")
     }
 } catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context),
