@@ -82,6 +82,15 @@ do {
         print("OK list_labels: \(labels.labels.count) etiquetas")
         let days = try await service.aggregate(from: first, to: today, groupBy: ["day"], types: ["expense"])
         print("OK aggregate_transactions: \(days.buckets.count) días")
+        var filter = TransactionFilter()
+        filter.from = first
+        let txs = try await service.transactions(filter)
+        print("OK search_transactions: \(txs.transactions.count) movimientos, \(txs.transactions.filter { !$0.labels.isEmpty }.count) con etiqueta, \(txs.transactions.filter(\.isSplitPart).count) partes")
+        if let label = txs.transactions.flatMap(\.labels).first {
+            filter.labelIDs = [label.id]
+            let tagged = try await service.transactions(filter)
+            print("OK search_transactions(label_ids): \(tagged.transactions.count) movimientos")
+        }
         print("Conexión directa verificada.")
     }
 } catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context),

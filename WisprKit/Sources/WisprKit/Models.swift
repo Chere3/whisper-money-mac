@@ -87,12 +87,22 @@ public struct Transaction: Decodable, Sendable, Identifiable {
     public let accountId: String
     public let account: String
     public let labels: [NamedRef]
+    public let notes: String?
+    /// `manually_created` para los capturados a mano; otro valor para los importados del banco.
+    public let source: String?
+    /// Presente si es una parte de un movimiento dividido; todas las partes comparten el mismo.
+    public let splitParentId: String?
+
+    public var isManual: Bool { source == "manually_created" }
+    public var isSplitPart: Bool { splitParentId != nil }
 }
 
 public struct TransactionFilter: Sendable, Hashable {
     public var query: String = ""
     public var accountID: String?
     public var categoryID: String?
+    /// Movimientos con cualquiera de estas etiquetas.
+    public var labelIDs: [String] = []
     public var from: String?
     public var to: String?
     public var limit: Int = 100
@@ -104,6 +114,7 @@ public struct TransactionFilter: Sendable, Hashable {
         if !query.isEmpty { args["query"] = .string(query) }
         if let accountID { args["account_id"] = .string(accountID) }
         if let categoryID { args["category_id"] = .string(categoryID) }
+        if !labelIDs.isEmpty { args["label_ids"] = .array(labelIDs.map(JSONValue.string)) }
         if let from { args["from"] = .string(from) }
         if let to { args["to"] = .string(to) }
         return args

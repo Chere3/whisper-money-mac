@@ -107,6 +107,8 @@ let budgetsJSON = """
 final class FakeMCPServer: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var log: [(method: String, session: String?, auth: String?)] = []
     nonisolated(unsafe) static var expireNextToolCall = false
+    /// Nombre y argumentos (JSON con claves ordenadas) de cada `tools/call`.
+    nonisolated(unsafe) static var toolCalls: [(name: String, arguments: String)] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -134,6 +136,10 @@ final class FakeMCPServer: URLProtocol, @unchecked Sendable {
         let id = json["id"] as? Int
         let session = request.value(forHTTPHeaderField: "Mcp-Session-Id")
         Self.log.append((method, session, request.value(forHTTPHeaderField: "Authorization")))
+        if method == "tools/call", let params = json["params"] as? [String: Any] {
+            let args = try! JSONSerialization.data(withJSONObject: params["arguments"] ?? [:], options: .sortedKeys)
+            Self.toolCalls.append((params["name"] as? String ?? "", String(decoding: args, as: UTF8.self)))
+        }
 
         var status = 200
         var headers = ["Content-Type": "application/json"]

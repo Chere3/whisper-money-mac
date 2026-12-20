@@ -100,6 +100,11 @@ public struct WisprService: Sendable {
         return args
     }
 
+    /// Herramienta de escritura: solo importa que no falle.
+    func write(_ tool: String, _ arguments: [String: JSONValue]) async throws {
+        _ = try await client.callTool(tool, arguments: arguments)
+    }
+
     private func call<T: Decodable>(_ tool: String, _ arguments: [String: JSONValue] = [:]) async throws -> T {
         let data = try await client.callTool(tool, arguments: arguments)
         return try WisprDecoder.decode(T.self, from: data)
