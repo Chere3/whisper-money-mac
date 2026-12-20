@@ -82,7 +82,7 @@ struct CashflowContent: View {
             UsageBar(fraction: min(max(s.current.savingsRate ?? 0, 0), 100) / 100, fillIsGood: true)
             Spacer(minLength: 0)
         }
-        .card()
+        .card(.small)
     }
 
     private func expenses(_ categories: [CategoryAmount]) -> some View {
@@ -186,7 +186,7 @@ private struct StatCard: View {
             }
             Spacer(minLength: 0)
         }
-        .card()
+        .card(.small)
     }
 }
 

@@ -9,14 +9,11 @@ enum CardSize {
     case regular
     /// Tarjeta chica en una cuadrícula o dentro de una hoja (16 pt).
     case small
-    /// Lista cuyas filas traen su propio relleno.
-    case flush
 
     var padding: CGFloat {
         switch self {
         case .regular: 24
         case .small: 16
-        case .flush: 0
         }
     }
 }
@@ -29,6 +26,14 @@ extension View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(DS.card, in: .rect(cornerRadius: DS.cardRadius))
             .overlay(RoundedRectangle(cornerRadius: DS.cardRadius).strokeBorder(DS.border, lineWidth: 1))
+    }
+
+    /// Base del área de contenido (app y showcase): IBM Plex Sans, fondo `background` y acento
+    /// neutro para botones, casillas y selección.
+    func contentStyle() -> some View {
+        font(.plex(.body))
+            .background(DS.background)
+            .tint(DS.controlTint)
     }
 
     /// Fondo de página liso, sin tintes por sección.
@@ -133,7 +138,7 @@ struct Pill: View {
         case .secondary, .muted: DS.secondary
         case .success: DS.success.opacity(0.1)
         case .warning: DS.warning.opacity(0.1)
-        case .destructive: DS.destructive
+        case .destructive: DS.destructiveFill
         }
     }
 

@@ -36,9 +36,7 @@ struct RootView: View {
                     case .ahorro: SavingsView(service: service)
                     }
                 }
-                .font(.plex(.body))
-                .background(DS.background)
-                .tint(DS.primary)
+                .contentStyle()
                 .navigationTitle(model.section.title)
                 .toolbar {
                     if model.spaces.count > 1 && model.section.isWholeAccount {

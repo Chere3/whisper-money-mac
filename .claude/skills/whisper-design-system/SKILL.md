@@ -168,12 +168,20 @@ En el widget (modo tintado/vidrio solo sobrevive la opacidad) aplica lo mismo; m
   (`NSColor(name:dynamicProvider:)`). Fuente: `Font.plex(_ style:)` y `Font.plex(size:)` (IBM
   Plex Sans con `relativeTo:` para Dynamic Type); las TTF van en `Shared/Fonts/` y se registran
   con `DSFonts.register()` en la app y en el `WidgetBundle`.
-- Tarjeta: `.card()` / `.card(.sm)` de `App/Views/Surface.swift`. Mosaico: `Figure`. Insignia:
-  `Pill(text:, tone:)` con tonos `.secondary/.success/.warning/.destructive`.
-- Fondo de detalle: `DS.background`. Las gráficas de Swift Charts reciben colores `DS.chart*`
-  (sin `.gradient` en series salvo el área de uso, que va de `chart2` al 30 % a transparente).
+- Tarjeta: `.card()` (24 pt) / `.card(.small)` (16 pt) de `App/Views/Surface.swift`. Mosaico:
+  `Figure` (`size: .small/.medium/.large`). Insignia: `Pill(text:, tone:)` con tonos `.secondary`,
+  `.muted` (tendencia desfavorable), `.success`, `.warning`, `.destructive` (relleno
+  `DS.destructiveFill`, al 60 % en oscuro). Icono de fila: `IconTile`.
+- Área de contenido: `.contentStyle()` (Plex, `DS.background`, tinte `DS.controlTint`). El tinte
+  de controles no es `primary`: macOS pone texto blanco sobre el tinte, así que en oscuro usa
+  `ring` (#525252) para que botones y casillas se lean.
+- Las gráficas de Swift Charts reciben colores `DS.chart*` o de rol (sin `.gradient` en series,
+  salvo el área de uso: de `chart2` al 30 % a transparente).
+- Widget: el texto tenue usa `.secondary` (jerárquico), no `DS.mutedForeground`, y las pistas de
+  anillos y barras van por opacidad cuando `widgetRenderingMode != .fullColor`: en modo
+  tintado/vidrio un color opaco se vuelve blanco entero.
 - Verificación: `grep -rnE '\.(red|green|orange|yellow|blue|teal|indigo|purple|pink|mint|cyan|brown)\b|design: \.rounded|regularMaterial' App Shared Widget`
-  solo puede encontrar `Shared/DesignSystem.swift`.
+  no debe encontrar nada fuera de `Shared/DesignSystem.swift`.
 
 ## Jetpack Compose (wispr-android)
 

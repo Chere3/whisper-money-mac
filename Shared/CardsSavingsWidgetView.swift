@@ -59,7 +59,7 @@ struct CardsSavingsWidgetView: View {
             header
             if cards.isEmpty && !data.savings.hasGoals {
                 Spacer()
-                Text("Sin tarjetas ni metas mensuales").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
+                Text("Sin tarjetas ni metas mensuales").font(.plex(.caption)).foregroundStyle(.secondary)
                 Spacer()
             } else {
                 switch family {
@@ -75,7 +75,7 @@ struct CardsSavingsWidgetView: View {
         HStack {
             Text("Tarjetas y ahorro").font(.plex(.caption).bold())
             Spacer()
-            Text(Stamp.time(entry.date)).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
+            Text(Stamp.time(entry.date)).font(.plex(.caption2)).foregroundStyle(.secondary)
         }
     }
 
@@ -89,7 +89,7 @@ struct CardsSavingsWidgetView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Spacer(minLength: 0)
             if currencies.count == 1, let currency = currencies.first {
-                Text("En uso").font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
+                Text("En uso").font(.plex(.caption2)).foregroundStyle(.secondary)
                 Text(Money.format(used, currency: currency))
                     .font(.plex(.title3).bold().monospacedDigit())
                     .minimumScaleFactor(0.6).lineLimit(1)
@@ -101,7 +101,7 @@ struct CardsSavingsWidgetView: View {
             if over > 0 {
                 Text("\(over) \(over == 1 ? "excedida" : "excedidas")").font(.plex(.caption2).weight(.semibold)).foregroundStyle(DS.warning)
             } else if let due = nextDue(cards, data) {
-                Text("Pago \(ShortDay.text(due.date)) · \(due.name)").font(.plex(.caption2)).foregroundStyle(DS.mutedForeground).lineLimit(1)
+                Text("Pago \(ShortDay.text(due.date)) · \(due.name)").font(.plex(.caption2)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             if data.savings.hasGoals { savingsLine(data.savings) }
@@ -117,13 +117,13 @@ struct CardsSavingsWidgetView: View {
                         Spacer(minLength: 4)
                         Text(usageText(card))
                             .font(.plex(.caption2).monospacedDigit())
-                            .foregroundStyle(card.usage.isOverLimit ? DS.warning : DS.mutedForeground)
+                            .foregroundStyle(card.usage.isOverLimit ? AnyShapeStyle(DS.warning) : AnyShapeStyle(.secondary))
                             .lineLimit(1)
                     }
                     UsageBar(fraction: card.usage.fraction, height: 5, fill: DS.chart(1))
                     if showDue, let next = data.nextPayments[card.accountId], next.remaining > 0, let due = next.dueDate {
                         Text("Pago del corte: \(Money.format(next.remaining, currency: card.currency)) · vence \(ShortDay.text(due))")
-                            .font(.plex(.caption2).monospacedDigit()).foregroundStyle(DS.mutedForeground).lineLimit(1)
+                            .font(.plex(.caption2).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
@@ -139,7 +139,7 @@ struct CardsSavingsWidgetView: View {
                 Text("Ahorro del mes").font(.plex(.caption2).weight(.medium))
                 Spacer(minLength: 4)
                 Text("\(Money.format(savings.saved, currency: savings.currency)) de \(Money.format(savings.target, currency: savings.currency))")
-                    .font(.plex(.caption2).monospacedDigit()).foregroundStyle(DS.mutedForeground).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.plex(.caption2).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             }
             UsageBar(fraction: savings.fraction, height: 5, fillIsGood: true)
         }
@@ -161,9 +161,9 @@ struct CardsSavingsWidgetView: View {
 
     private func message(_ text: String, symbol: String, title: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(title == nil ? DS.mutedForeground : DS.destructive).widgetAccentable()
+            Image(systemName: symbol).font(.title3).foregroundStyle(title == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(DS.destructive)).widgetAccentable()
             if let title { Text(title).font(.plex(.caption).bold()) }
-            Text(text).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground).lineLimit(4)
+            Text(text).font(.plex(.caption2)).foregroundStyle(.secondary).lineLimit(4)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

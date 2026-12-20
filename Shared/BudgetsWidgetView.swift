@@ -45,7 +45,8 @@ struct BudgetsWidgetView: View {
         }
     }
 
-    /// Fondo liso del design system (en modo tintado/vidrio el sistema lo quita).
+    /// Fondo liso del design system (en modo tintado/vidrio el sistema lo quita). El texto tenue usa
+    /// `.secondary` (jerárquico) y no `DS.mutedForeground`: en modo tintado solo sobrevive la opacidad.
     private var background: some View {
         DS.background
     }
@@ -58,7 +59,7 @@ struct BudgetsWidgetView: View {
             header
             if ordered.isEmpty {
                 Spacer()
-                Text("Sin presupuestos activos").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
+                Text("Sin presupuestos activos").font(.plex(.caption)).foregroundStyle(.secondary)
                 Spacer()
             } else {
                 switch family {
@@ -74,7 +75,7 @@ struct BudgetsWidgetView: View {
         HStack {
             Text("Presupuestos").font(.plex(.caption).bold())
             Spacer()
-            Text(Stamp.time(entry.date)).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground)
+            Text(Stamp.time(entry.date)).font(.plex(.caption2)).foregroundStyle(.secondary)
         }
     }
 
@@ -120,13 +121,13 @@ struct BudgetsWidgetView: View {
                 BudgetRingLabel(fraction: summary.fraction, lineWidth: 14, font: .plex(.title2))
                     .frame(width: 112, height: 112)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Gastado").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
+                    Text("Gastado").font(.plex(.caption)).foregroundStyle(.secondary)
                     Text(Money.format(summary.spent, currency: currency))
                         .font(.plex(.title).bold().monospacedDigit())
                         .minimumScaleFactor(0.6)
                         .widgetAccentable()
                     Text("de \(Money.format(summary.available, currency: currency))")
-                        .font(.plex(.caption).monospacedDigit()).foregroundStyle(DS.mutedForeground)
+                        .font(.plex(.caption).monospacedDigit()).foregroundStyle(.secondary)
                     if summary.overCount > 0 {
                         Text("\(summary.overCount) de \(summary.activeCount) excedidos")
                             .font(.plex(.caption).weight(.medium)).foregroundStyle(DS.warning)
@@ -170,14 +171,14 @@ struct BudgetsWidgetView: View {
              ? "Excedido \(Money.format(-period.remainingAmount, currency: currency))"
              : "Quedan \(Money.format(period.remainingAmount, currency: currency))")
             .font(.plex(.caption2).monospacedDigit())
-            .foregroundStyle(period.isOver ? DS.warning : DS.mutedForeground)
+            .foregroundStyle(period.isOver ? AnyShapeStyle(DS.warning) : AnyShapeStyle(.secondary))
     }
 
     private func message(_ text: String, symbol: String, title: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(title == nil ? DS.mutedForeground : DS.destructive).widgetAccentable()
+            Image(systemName: symbol).font(.title3).foregroundStyle(title == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(DS.destructive)).widgetAccentable()
             if let title { Text(title).font(.plex(.caption).bold()) }
-            Text(text).font(.plex(.caption2)).foregroundStyle(DS.mutedForeground).lineLimit(4)
+            Text(text).font(.plex(.caption2)).foregroundStyle(.secondary).lineLimit(4)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

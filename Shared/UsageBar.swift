@@ -12,13 +12,15 @@ struct UsageBar: View {
     var fillIsGood = false
     /// Relleno mientras no se llegue al límite (`chart2` para el uso de tarjetas, como upstream).
     var fill: Color = DS.primary
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         let value = max(fraction ?? 0, 0)
         let tone = !fillIsGood && value >= 1 ? DS.warning : fill
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(DS.secondary)
+                // En modo tintado (widget) un color opaco se vuelve blanco entero: la pista va por opacidad.
+                Capsule().fill(renderingMode == .fullColor ? DS.secondary : tone.opacity(0.2))
                 Capsule()
                     .fill(tone)
                     .frame(width: max(geo.size.width * min(value, 1), value > 0 ? height : 0))

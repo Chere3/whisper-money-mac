@@ -35,8 +35,9 @@ struct BudgetRing: View {
         // vuelta se atenúa al excederse para que la vuelta extra se distinga.
         let tinted = renderingMode != .fullColor
         ZStack {
+            // En modo tintado un color opaco se vuelve blanco entero: la pista va por opacidad.
             Circle()
-                .stroke(DS.secondary, lineWidth: lineWidth)
+                .stroke(tinted ? tone.opacity(0.2) : DS.secondary, lineWidth: lineWidth)
             arc(to: min(value, 1), color: tone)
                 .opacity(tinted && value > 1 ? 0.4 : 1)
             if value > 1 {

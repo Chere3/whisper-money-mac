@@ -70,6 +70,7 @@ private struct Showcase<Content: View>: View {
                     .navigationTitle(section.title)
                     .navigationSubtitle("En vivo · 9:41:00 a.m.")
             }
+            .contentStyle()
         }
         .frame(width: 1280, height: 800)
     }
