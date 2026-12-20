@@ -53,9 +53,15 @@ backend extra ni base de datos local.
     <td><b>Flujo</b>: ingresos, gastos, neto y tasa de ahorro contra el mes anterior, gasto por categoría con desglose y los últimos 6 meses.</td>
     <td><b>Cuentas</b>: débito, tarjetas y préstamos con su saldo más reciente.</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/tarjetas.png" alt="Tarjetas: uso contra el límite y curva diaria"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><b>Tarjetas</b>: uso contra el límite, pago del corte, ciclo abierto y la curva diaria del uso.</td>
+  </tr>
 </table>
 
-<sub>Todas las capturas usan datos sintéticos (`Shared/PreviewData.swift`). Son del diseño anterior; faltan las de Plan de deudas, Tarjetas y Ahorro.</sub>
+<sub>Todas las capturas usan datos sintéticos (`Shared/PreviewData.swift`).</sub>
 
 | Sección | Atajo | Herramientas MCP |
 |---|---|---|
@@ -76,7 +82,7 @@ Flujo, Patrimonio y Tarjetas siempre cubren toda la cuenta y lo dicen en la tool
 
 ## Widget
 
-<img src="docs/screenshots/widget.png" alt="Widget de presupuestos en tamaños pequeño, mediano y grande" width="100%">
+<img src="docs/screenshots/widget.png" alt="Widget Presupuestos en tamaños pequeño, mediano y grande" width="100%">
 
 Dos widgets, cada uno en tamaño pequeño, mediano y grande:
 
@@ -84,7 +90,7 @@ Dos widgets, cada uno en tamaño pequeño, mediano y grande:
 - **Tarjetas y ahorro**: uso de cada tarjeta contra su límite, el próximo pago y el ahorro del mes
   (`get_credit_card_usage`, `list_accounts`, `get_monthly_savings`).
 
-<sub>La captura todavía es la del diseño anterior.</sub>
+<img src="docs/screenshots/widget-tarjetas.png" alt="Widget Tarjetas y ahorro en tamaños pequeño, mediano y grande" width="100%">
 
 Soporta el **modo tintado y de vidrio** de macOS 26. En esos modos el sistema aplana los colores a
 blanco, así que el exceso también se lee por la forma y la opacidad del anillo, no solo por el color.

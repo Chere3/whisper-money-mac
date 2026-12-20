@@ -3,7 +3,8 @@
 
 Uso: python3 scripts/make-docs-images.py <carpeta-con-capturas>
 
-La carpeta debe tener raw-{presupuestos,patrimonio,flujo,cuentas,widget}.png, renderizadas con
+La carpeta debe tener raw-{presupuestos,patrimonio,flujo,cuentas,tarjetas,widget,widget-tarjetas}.png,
+renderizadas con
 RenderPreview desde App/Views/ShowcasePreviews.swift y App/Views/WidgetPreviews.swift.
 Nunca uses capturas de la app con datos reales.
 """
@@ -14,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SRC = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "docs"
-SCREENS = ["presupuestos", "patrimonio", "flujo", "cuentas"]
+SCREENS = ["presupuestos", "patrimonio", "flujo", "cuentas", "tarjetas"]
 SF = "/System/Library/Fonts/SFNS.ttf"
 SF_ROUNDED = "/System/Library/Fonts/SFNSRounded.ttf"
 
@@ -141,6 +142,8 @@ def main():
     gallery = Image.open(SRC / "raw-widget.png").convert("RGBA")
     # Galería del widget sin la barra de título del lienzo (32 px).
     gallery.crop((0, 32, gallery.width, gallery.height)).save(OUT / "screenshots" / "widget.png", optimize=True)
+    cards = Image.open(SRC / "raw-widget-tarjetas.png").convert("RGBA")
+    cards.crop((0, 32, cards.width, cards.height)).save(OUT / "screenshots" / "widget-tarjetas.png", optimize=True)
     # Widget grande: marco de 364×382 en (408, 56) dentro de la galería.
     large = rounded(gallery.crop((408, 56, 408 + 364, 56 + 382)), 24)
 

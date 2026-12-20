@@ -69,7 +69,11 @@ datos sintéticos de `Shared/PreviewData.swift`. El vidrio queda para sidebar y 
 
 Capturas sin Xcode (solo Debug, datos sintéticos, al scratchpad):
 `WisprMoney.app/Contents/MacOS/WisprMoney -showcase <sección> -snapshot <ruta.png> -appearance light|dark`.
-La captura no incluye la barra lateral de vidrio. Si Xcode no tiene cuenta (falla la firma), compila
+La captura no incluye la barra lateral de vidrio. Para el README: RenderPreview de
+`ShowcasePreviews.swift` y `WidgetPreviews.swift` a `raw-*.png` y luego
+`uv run --no-project --with pillow python scripts/make-docs-images.py <carpeta>`. Si el MCP `xcode`
+no conectó al abrir la sesión (Xcode cerrado), `xcrun mcpbridge` se puede usar como comando
+hablando JSON-RPC por stdio, con Xcode abierto. Si Xcode no tiene cuenta (falla la firma), compila
 ad-hoc para probar: `xcodebuild … CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= build` (sin Llavero compartido: solo sirve
 para el showcase).
