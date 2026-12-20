@@ -9,7 +9,7 @@ SwiftUI puro, sin web views, sin caché: cada cifra se pide en vivo a tu servido
 
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B%20Tahoe-000000?logo=apple&logoColor=white)](#requisitos)
 [![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](https://swift.org)
-[![SwiftUI](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF)](#diseño)
+[![SwiftUI](https://img.shields.io/badge/SwiftUI-Whisper%20design%20system-171717)](#diseño)
 [![WidgetKit](https://img.shields.io/badge/WidgetKit-widget%20de%20escritorio-30D158)](#widget)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
@@ -55,24 +55,36 @@ backend extra ni base de datos local.
   </tr>
 </table>
 
-<sub>Todas las capturas usan datos sintéticos (`Shared/PreviewData.swift`).</sub>
+<sub>Todas las capturas usan datos sintéticos (`Shared/PreviewData.swift`). Son del diseño anterior; faltan las de Plan de deudas, Tarjetas y Ahorro.</sub>
 
 | Sección | Atajo | Herramientas MCP |
 |---|---|---|
 | Presupuestos: % gastado, restante, excedido | ⌘1 | `list_budgets` |
-| Cuentas: saldo de cada cuenta, por tipo | ⌘2 | `list_accounts` + `get_net_worth` (último punto) |
-| Movimientos: búsqueda por mes, texto y cuenta; alta manual | ⌘3 · ⌘N | `search_transactions`, `create_transaction`, `list_categories` |
-| Flujo: ingresos, gastos, neto, tasa de ahorro, categorías, tendencia | ⌘4 | `get_cashflow`, `spending_by_category` |
+| Cuentas: saldo de cada cuenta, por tipo; las tarjetas muestran su uso contra el límite | ⌘2 | `list_accounts` + `get_net_worth` (último punto) |
+| Movimientos: búsqueda por mes, texto, cuenta y etiqueta; alta manual; editar categoría, etiquetas y notas, dividir, unir partes y eliminar (menú contextual o doble clic) | ⌘3 · ⌘N | `search_transactions`, `create_transaction`, `list_categories`, `list_labels`, `categorize_transaction`, `label_transaction`, `update_transaction`, `split_transaction`, `merge_transaction_splits`, `delete_transaction` |
+| Flujo: ingresos, gastos, neto, tasa de ahorro, gasto fijo/variable/general con lo reservado y el margen de cada presupuesto, categorías, etiquetas, tendencia y calendario de gasto de 13 semanas | ⌘4 | `get_cashflow`, `spending_by_category`, `spending_by_label`, `aggregate_transactions` |
 | Patrimonio: total contra el periodo anterior, evolución por cuenta | ⌘5 | `get_net_worth` |
+| Plan de deudas: próximos pagos, pagos no vistos, deudas y reglas del plan | ⌘6 | `list_dashboards`, `get_widget` (widget "Plan de deudas") |
+| Tarjetas: uso contra el límite, pago del corte, ciclo abierto y curva diaria del uso | ⌘7 | `get_credit_card_usage`, `list_accounts` |
+| Ahorro: ahorro del mes, metas únicas (avance, fecha estimada) y mensuales (historial, racha) | ⌘8 | `list_savings_goals`, `get_monthly_savings` |
 
 Actualizar en cualquier pantalla: ⌘R.
+
+**Espacios:** si tu cuenta tiene más de un espacio (`list_spaces`), la barra lateral muestra un
+selector. Cuentas, movimientos, etiquetas y metas se filtran por el espacio elegido; Presupuestos,
+Flujo, Patrimonio y Tarjetas siempre cubren toda la cuenta y lo dicen en la toolbar.
 
 ## Widget
 
 <img src="docs/screenshots/widget.png" alt="Widget de presupuestos en tamaños pequeño, mediano y grande" width="100%">
 
-Widget **Presupuestos** en tamaño pequeño, mediano y grande: anillo del total del periodo y los
-presupuestos más excedidos primero (verde < 80 %, naranja 80–100 %, rojo > 100 %).
+Dos widgets, cada uno en tamaño pequeño, mediano y grande:
+
+- **Presupuestos**: anillo del total del periodo y los presupuestos más excedidos primero.
+- **Tarjetas y ahorro**: uso de cada tarjeta contra su límite, el próximo pago y el ahorro del mes
+  (`get_credit_card_usage`, `list_accounts`, `get_monthly_savings`).
+
+<sub>La captura todavía es la del diseño anterior.</sub>
 
 Soporta el **modo tintado y de vidrio** de macOS 26. En esos modos el sistema aplana los colores a
 blanco, así que el exceso también se lee por la forma y la opacidad del anillo, no solo por el color.
@@ -92,9 +104,12 @@ que abres la app. Muestra la hora de consulta y, si no hay red, "Sin conexión" 
 
 ## Diseño
 
-Pensada para macOS 26 Tahoe: la barra lateral y la toolbar usan Liquid Glass; el contenido va en
-tarjetas de material sobre un fondo con el tinte de cada sección. Las gráficas son Swift Charts,
-con selección por cursor. Cada pantalla se separa en carga en vivo (`XView`) y contenido puro
+Sigue el [design system de Whisper Money](https://whisper.money/design-system), resumido para
+SwiftUI y Compose en la skill `.claude/skills/whisper-design-system/`: interfaz en grises, IBM Plex
+Sans, tarjetas con borde y sin sombra, verde solo para dinero a favor, ámbar para avisos y rojo
+solo para errores (nunca para gastos). Los tokens viven en `Shared/DesignSystem.swift`. La barra
+lateral y la toolbar siguen siendo el vidrio del sistema de macOS 26. Las gráficas son Swift
+Charts con la paleta `colorful` de Whisper, con selección por cursor. Cada pantalla se separa en carga en vivo (`XView`) y contenido puro
 (`XContent`) con `#Preview` y datos sintéticos, así el diseño se itera sin tocar el servidor.
 
 ## Requisitos
@@ -121,7 +136,8 @@ con selección por cursor. Cada pantalla se separa en carga en vivo (`XView`) y 
    ```
 5. Para que macOS registre el widget, instala la app en `/Applications`.
 6. En la app, pega el endpoint y el token. La conexión se prueba antes de guardar nada.
-7. Agrega el widget: clic derecho en el escritorio → Editar widgets → "Presupuestos".
+7. Agrega el widget: clic derecho en el escritorio → Editar widgets → "Presupuestos" o
+   "Tarjetas y ahorro".
 
 Si tu servidor solo es accesible por una VPN (Tailscale, WireGuard…), conéctate antes.
 
