@@ -58,6 +58,12 @@ public struct Account: Decodable, Sendable, Identifiable, Hashable {
     public let currency: String
     public let bank: String?
     public let isConnected: Bool
+    /// Solo tarjetas de crédito (ver `CreditCards.swift`).
+    public let creditCardDetail: CreditCardDetail?
+    public let creditCardStatement: CreditCardStatement?
+    public let creditCardUsage: CreditCardUsage?
+
+    public var isCreditCard: Bool { type == "credit_card" }
 
     /// Préstamos y tarjetas: su saldo es deuda.
     public var isLiability: Bool { type == "loan" || type == "credit_card" }

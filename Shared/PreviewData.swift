@@ -18,11 +18,42 @@ enum PreviewData {
      {"id":"a1","name":"Nómina","type":"checking","currency":"MXN","bank":"Banco Uno","is_connected":true},
      {"id":"a2","name":"Ahorro","type":"savings","currency":"MXN","bank":"Banco Uno","is_connected":true},
      {"id":"a3","name":"Efectivo","type":"cash","currency":"MXN","bank":null,"is_connected":false},
-     {"id":"c1","name":"Tarjeta oro","type":"credit_card","currency":"MXN","bank":"Banco Dos","is_connected":true},
-     {"id":"c2","name":"Tarjeta digital","type":"credit_card","currency":"MXN","bank":"Banco Tres","is_connected":true},
+     {"id":"c1","name":"Tarjeta oro","type":"credit_card","currency":"MXN","bank":"Banco Dos","is_connected":true,
+      "credit_card_detail":{"credit_limit":4000000,"statement_frequency":"monthly"},
+      "credit_card_statement":{
+       "next_payment":{"closing_date":"\(day(-8))","due_date":"\(day(4))","amount":1280000,"is_final":true,"paid":300000},
+       "current_cycle":{"closing_date":"\(day(22))","due_date":"\(day(42))","amount":460000}},
+      "credit_card_usage":{"limit":4000000,"used":1440000,"available":2560000}},
+     {"id":"c2","name":"Tarjeta digital","type":"credit_card","currency":"MXN","bank":"Banco Tres","is_connected":true,
+      "credit_card_detail":{"credit_limit":1500000,"statement_frequency":"monthly"},
+      "credit_card_statement":{
+       "next_payment":{"closing_date":"\(day(-2))","due_date":"\(day(18))","amount":1620000,"is_final":false,"paid":0}},
+      "credit_card_usage":{"limit":1500000,"used":1620000,"available":-120000}},
      {"id":"l1","name":"Préstamo auto","type":"loan","currency":"MXN","bank":"Financiera","is_connected":false}
     ]}
     """)
+
+    /// Uso diario de las dos tarjetas desde que abrió su ventana, con los mismos totales que `accounts`.
+    static let creditCardUsage: CreditCardUsageResponse = {
+        func series(_ total: Int, days: Int) -> [[String: Any]] {
+            (0...days).map { i in
+                ["date": day(i - days), "used": total * (i * i) / (days * days) / 100 * 100]
+            }
+        }
+        let cards: [[String: Any]] = [
+            ["account_id": "c1", "name": "Tarjeta oro", "currency": "MXN", "limit": 4_000_000, "used": 1_440_000,
+             "available": 2_560_000, "period_from": day(-38), "period_to": day(0), "daily": series(1_440_000, days: 38)],
+            ["account_id": "c2", "name": "Tarjeta digital", "currency": "MXN", "limit": 1_500_000, "used": 1_620_000,
+             "available": -120_000, "period_from": day(-32), "period_to": day(0), "daily": series(1_620_000, days: 32)],
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: ["credit_cards": cards])
+        return try! WisprDecoder.decode(CreditCardUsageResponse.self, from: data)
+    }()
+
+    /// `YYYY-MM-DD` a `offset` días de hoy: las fechas de los ejemplos siempre caen cerca del presente.
+    static func day(_ offset: Int) -> String {
+        WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
+    }
 
     /// 12 meses: activos que crecen, tarjetas en negativo y un préstamo que baja.
     static let netWorth: NetWorthResponse = {

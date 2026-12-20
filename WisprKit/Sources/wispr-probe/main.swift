@@ -68,6 +68,8 @@ do {
         let today = WisprDate.string(.now)
         let worth = try await service.netWorth(from: today, to: today)
         print("OK get_net_worth: \(worth.latestBalances.count) cuentas con saldo")
+        let cards = try await service.creditCardUsage()
+        print("OK get_credit_card_usage: \(cards.creditCards.count) tarjetas")
         print("Conexión directa verificada.")
     }
 } catch {

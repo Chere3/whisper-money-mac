@@ -32,8 +32,8 @@ struct AccountsContent: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16, alignment: .top)], spacing: 16) {
                 group("Débito y efectivo", where: { !$0.isLiability }, note: nil)
-                group("Tarjetas de crédito", where: { $0.type == "credit_card" },
-                      note: "Saldo negativo = lo que debes en la tarjeta.")
+                group("Tarjetas de crédito", where: \.isCreditCard,
+                      note: "Uso = lo que falta por cargar (corte pendiente y ciclo abierto). El detalle está en Tarjetas.")
                 group("Préstamos", where: { $0.type == "loan" },
                       note: "Saldo = lo que falta por pagar.")
             }
@@ -78,7 +78,10 @@ struct AccountsContent: View {
                 Text(account.bank ?? account.type).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if let balance = snapshot.balances[account.id] {
+            if account.isCreditCard {
+                // Las tarjetas ya no tienen saldo en Wispr: su valor en get_net_worth quedó congelado.
+                cardUsage(account)
+            } else if let balance = snapshot.balances[account.id] {
                 Text(Money.format(balance, currency: account.currency))
                     .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(balance < 0 ? .red : .primary)
@@ -87,6 +90,25 @@ struct AccountsContent: View {
             }
         }
         .padding(.vertical, 6)
+    }
+
+    @ViewBuilder
+    private func cardUsage(_ account: Account) -> some View {
+        if let usage = account.creditCardUsage {
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(Money.format(usage.used, currency: account.currency))
+                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(usage.isOverLimit ? .red : .primary)
+                if let limit = usage.limit {
+                    Text("en uso de \(Money.format(limit, currency: account.currency))")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                } else {
+                    Text("en uso").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Text("sin uso reportado").foregroundStyle(.tertiary)
+        }
     }
 
     private func symbol(for account: Account) -> String {

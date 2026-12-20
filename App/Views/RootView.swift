@@ -21,6 +21,7 @@ struct RootView: View {
                     case .flujo: CashflowView(service: service)
                     case .patrimonio: NetWorthView(service: service)
                     case .deudas: DebtPlanView(service: service)
+                    case .tarjetas: CreditCardsView(service: service)
                     }
                 }
                 .navigationTitle(model.section.title)

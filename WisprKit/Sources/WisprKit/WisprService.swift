@@ -48,6 +48,11 @@ public struct WisprService: Sendable {
                                          "granularity": .string(daily ? "daily" : "monthly")])
     }
 
+    /// Uso de cada tarjeta con su serie diaria desde que abrió la ventana. Toda la cuenta.
+    public func creditCardUsage() async throws -> CreditCardUsageResponse {
+        try await call("get_credit_card_usage")
+    }
+
     /// Plan de deudas: estado del widget "Debt plan" / "Plan de deudas". `nil` si no hay widget.
     public func debtPlan() async throws -> DebtPlan? {
         let list = try await client.callTool("list_dashboards")
