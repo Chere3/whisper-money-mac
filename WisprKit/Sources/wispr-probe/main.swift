@@ -70,8 +70,16 @@ do {
         print("OK get_net_worth: \(worth.latestBalances.count) cuentas con saldo")
         let cards = try await service.creditCardUsage()
         print("OK get_credit_card_usage: \(cards.creditCards.count) tarjetas")
+        let goals = try await service.savingsGoals()
+        let month = try await service.monthlySavings()
+        print("OK list_savings_goals: \(goals.savingsGoals.count) metas · get_monthly_savings: \(month.goals?.count ?? 0) mensuales")
         print("Conexión directa verificada.")
     }
+} catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context),
+          let DecodingError.keyNotFound(_, context), let DecodingError.dataCorrupted(context) {
+    // Solo la ruta y la explicación del decodificador, nunca el valor.
+    print("FALLÓ al decodificar \(context.codingPath.map(\.stringValue).joined(separator: ".")): \(context.debugDescription)")
+    exit(1)
 } catch {
     print("FALLÓ: \(error.localizedDescription)")
     exit(1)

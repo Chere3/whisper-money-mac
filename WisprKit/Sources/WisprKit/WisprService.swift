@@ -53,6 +53,15 @@ public struct WisprService: Sendable {
         try await call("get_credit_card_usage")
     }
 
+    public func savingsGoals() async throws -> SavingsGoalsResponse {
+        try await call("list_savings_goals")
+    }
+
+    /// El mes en curso de las metas mensuales que siguen activas. Toda la cuenta.
+    public func monthlySavings() async throws -> MonthlySavingsResponse {
+        try await call("get_monthly_savings")
+    }
+
     /// Plan de deudas: estado del widget "Debt plan" / "Plan de deudas". `nil` si no hay widget.
     public func debtPlan() async throws -> DebtPlan? {
         let list = try await client.callTool("list_dashboards")

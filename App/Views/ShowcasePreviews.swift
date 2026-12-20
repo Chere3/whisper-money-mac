@@ -43,6 +43,7 @@ enum ShowcaseMode {
             case .patrimonio: NetWorthContent(worth: PreviewData.netWorth, accounts: PreviewData.accounts.accounts)
             case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WisprDate.string(.now))
             case .tarjetas: CreditCardsContent(snapshot: PreviewData.creditCardsSnapshot)
+            case .ahorro: SavingsContent(snapshot: .init(goals: PreviewData.savingsGoals, month: PreviewData.monthlySavings))
             }
         }
     }

@@ -50,6 +50,44 @@ enum PreviewData {
         return try! WisprDecoder.decode(CreditCardUsageResponse.self, from: data)
     }()
 
+    /// Dos metas únicas (una atrasada, otra completa) y una mensual con ocho meses de historial.
+    static let savingsGoals: SavingsGoalsResponse = {
+        let calendar = Calendar.current
+        let thisMonth = WisprDate.startOfMonth(.now)
+        func month(_ offset: Int) -> String {
+            String(WisprDate.string(calendar.date(byAdding: .month, value: offset, to: thisMonth)!).prefix(7))
+        }
+        let statuses = ["partial", "met", "met", "missed", "met", "met", "missed", "met"]
+        let history: [[String: Any]] = statuses.enumerated().map { i, status in
+            let saved = status == "met" ? 520_000 + i * 15_000 : 310_000
+            return ["month": month(i - statuses.count), "target": 500_000, "saved": saved,
+                    "difference": saved - 500_000, "status": status]
+        }
+        let goals: [[String: Any]] = [
+            ["id": "g1", "name": "Viaje a Japón", "kind": "one_off", "archived": false, "target_amount": 8_000_000,
+             "initial_amount": 500_000, "target_date": day(220),
+             "progress": ["saved": 2_350_000, "target": 8_000_000, "percentage": 29, "target_date": day(220),
+                          "expected_today": 2_900_000, "status": "behind", "estimated_date": day(330),
+                          "required_per_month": 780_000]],
+            ["id": "g3", "name": "Fondo de emergencia", "kind": "one_off", "archived": false, "target_amount": 6_000_000,
+             "initial_amount": 0,
+             "progress": ["saved": 6_120_000, "target": 6_000_000, "percentage": 102, "status": "completed"]],
+            ["id": "g2", "name": "Ahorro de nómina", "kind": "monthly", "archived": false, "monthly_target_type": "amount",
+             "monthly": ["current": ["month": month(0), "target": 500_000, "saved": 210_000, "difference": -290_000,
+                                     "status": "in_progress", "remaining": 290_000, "days_left": 11],
+                         "history": history, "months_met": 5, "months_closed": 7, "streak": 1, "best_streak": 2]],
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: ["currency": "MXN", "savings_goals": goals])
+        return try! WisprDecoder.decode(SavingsGoalsResponse.self, from: data)
+    }()
+
+    static let monthlySavings: MonthlySavingsResponse = decode("""
+    {"currency":"MXN","month":"\(String(day(0).prefix(7)))","saved":210000,"target":500000,"days_left":11,
+     "goals":[{"id":"g2","name":"Ahorro de nómina","current":{"month":"\(String(day(0).prefix(7)))","target":500000,
+      "saved":210000,"difference":-290000,"status":"in_progress","remaining":290000,"days_left":11}}],
+     "last_month":{"month":"\(String(day(-31).prefix(7)))","met":1,"total":1}}
+    """)
+
     /// `YYYY-MM-DD` a `offset` días de hoy: las fechas de los ejemplos siempre caen cerca del presente.
     static func day(_ offset: Int) -> String {
         WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
