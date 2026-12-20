@@ -88,6 +88,30 @@ enum PreviewData {
      "last_month":{"month":"\(String(day(-31).prefix(7)))","met":1,"total":1}}
     """)
 
+    static let labelSpending: LabelSpendingResponse = decode("""
+    {"currency":"MXN","total":1265000,"previous_from":"2026-08-01","previous_to":"2026-08-31","labels":[
+     {"label_id":"t1","name":"Viaje a Oaxaca","color":"teal","amount":640000,"previous_amount":0},
+     {"label_id":"t2","name":"Trabajo","color":"indigo","amount":310000,"previous_amount":380000},
+     {"label_id":"t3","name":"Regalos","color":"pink","amount":205000,"previous_amount":90000},
+     {"label_id":"t4","name":"Mascota","color":"amber","amount":110000,"previous_amount":125000}]}
+    """)
+
+    /// Gasto por día de las últimas 13 semanas: más los fines de semana y un pico cada quincena.
+    static let dailySpending: AggregateResponse = {
+        let calendar = Calendar.current
+        let buckets: [[String: Any]] = (0..<91).map { i in
+            let date = calendar.date(byAdding: .day, value: -i, to: .now)!
+            let weekday = calendar.component(.weekday, from: date)
+            let dayOfMonth = calendar.component(.day, from: date)
+            var amount = [0, 18_000, 32_000, 54_000][(i * 7 + dayOfMonth) % 4]
+            if weekday == 1 || weekday == 7 { amount += 85_000 }
+            if dayOfMonth == 15 || dayOfMonth == 1 { amount += 240_000 }
+            return ["day": WisprDate.string(date), "currency": "MXN", "sum": -amount, "count": amount == 0 ? 0 : 1 + i % 3]
+        }
+        let data = try! JSONSerialization.data(withJSONObject: ["buckets": buckets])
+        return try! WisprDecoder.decode(AggregateResponse.self, from: data)
+    }()
+
     /// `YYYY-MM-DD` a `offset` días de hoy: las fechas de los ejemplos siempre caen cerca del presente.
     static func day(_ offset: Int) -> String {
         WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
@@ -121,8 +145,15 @@ enum PreviewData {
 
     static let cashflow: CashflowResponse = decode("""
     {"summary":{
-      "current":{"income":4500000,"expense":3720000,"net":780000,"savings_rate":17.3,"savings":500000,"investments":0},
-      "previous":{"income":4500000,"expense":4010000,"net":490000,"savings_rate":10.9,"savings":300000,"investments":0}},
+      "current":{"income":4500000,"expense":3720000,"net":780000,"savings_rate":17.3,"savings":500000,"investments":0,
+       "fixed_expense":1860000,"variable_expense":1340000,"general_expense":520000,"reserved":410000,
+       "budgets":[
+        {"budget_id":"b5","name":"Renta","expense_type":"fixed","allocated":1400000,"spent":1400000,"margin":0},
+        {"budget_id":"b4","name":"Suscripciones","expense_type":"fixed","allocated":100000,"spent":34000,"margin":66000},
+        {"budget_id":"b1","name":"Comida","expense_type":"variable","allocated":300000,"spent":336000,"margin":-36000},
+        {"budget_id":"b2","name":"Transporte","expense_type":"variable","allocated":150000,"spent":129000,"margin":21000}]},
+      "previous":{"income":4500000,"expense":4010000,"net":490000,"savings_rate":10.9,"savings":300000,"investments":0,
+       "fixed_expense":1860000,"variable_expense":1590000,"general_expense":560000}},
      "sankey":{"total_income":4500000,"total_expense":3720000,
       "income_categories":[\(category("i1", "Salario", "green", 4500000))],
       "expense_categories":[

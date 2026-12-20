@@ -73,6 +73,15 @@ do {
         let goals = try await service.savingsGoals()
         let month = try await service.monthlySavings()
         print("OK list_savings_goals: \(goals.savingsGoals.count) metas · get_monthly_savings: \(month.goals?.count ?? 0) mensuales")
+        let first = WisprDate.string(WisprDate.startOfMonth(.now))
+        let flow = try await service.cashflow(from: first, to: today)
+        print("OK get_cashflow: desglose fijo/variable \(flow.summary.current.hasExpenseSplit ? "sí" : "no"), \(flow.summary.current.budgets?.count ?? 0) presupuestos")
+        let byLabel = try await service.spendingByLabel(from: first, to: today)
+        print("OK spending_by_label: \(byLabel.labels.count) etiquetas")
+        let labels = try await service.labels()
+        print("OK list_labels: \(labels.labels.count) etiquetas")
+        let days = try await service.aggregate(from: first, to: today, groupBy: ["day"], types: ["expense"])
+        print("OK aggregate_transactions: \(days.buckets.count) días")
         print("Conexión directa verificada.")
     }
 } catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context),

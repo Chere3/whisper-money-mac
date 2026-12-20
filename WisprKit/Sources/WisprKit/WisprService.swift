@@ -53,6 +53,24 @@ public struct WisprService: Sendable {
         try await call("get_credit_card_usage")
     }
 
+    /// Gasto por etiqueta, cada una contra el periodo anterior. Toda la cuenta; sin etiquetas de metas.
+    public func spendingByLabel(from: String, to: String) async throws -> LabelSpendingResponse {
+        try await call("spending_by_label", ["from": .string(from), "to": .string(to)])
+    }
+
+    public func labels(space: String? = nil) async throws -> LabelsResponse {
+        try await call("list_labels", spaced([:], space))
+    }
+
+    /// Suma y cuenta de los movimientos agrupados por hasta dos dimensiones (a lo más un periodo).
+    public func aggregate(from: String, to: String, groupBy: [String], types: [String] = [],
+                          space: String? = nil) async throws -> AggregateResponse {
+        var args: [String: JSONValue] = ["from": .string(from), "to": .string(to),
+                                         "group_by": .array(groupBy.map(JSONValue.string))]
+        if !types.isEmpty { args["types"] = .array(types.map(JSONValue.string)) }
+        return try await call("aggregate_transactions", spaced(args, space))
+    }
+
     public func savingsGoals() async throws -> SavingsGoalsResponse {
         try await call("list_savings_goals")
     }
@@ -72,6 +90,14 @@ public struct WisprService: Sendable {
     public func debtPlan(widgetID: String) async throws -> DebtPlan {
         let data = try await client.callTool("get_widget", arguments: ["widget_id": .string(widgetID)])
         return try DebtPlanParser.plan(widgetID: widgetID, fromWidget: data)
+    }
+
+    /// Agrega `space` a los argumentos de las herramientas que lo aceptan (sin él: el espacio personal).
+    private func spaced(_ args: [String: JSONValue], _ space: String?) -> [String: JSONValue] {
+        guard let space else { return args }
+        var args = args
+        args["space"] = .string(space)
+        return args
     }
 
     private func call<T: Decodable>(_ tool: String, _ arguments: [String: JSONValue] = [:]) async throws -> T {

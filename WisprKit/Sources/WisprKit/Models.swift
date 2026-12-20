@@ -183,6 +183,29 @@ public struct CashflowResponse: Decodable, Sendable {
         public let savingsRate: Double?
         public let savings: Int
         public let investments: Int
+        /// El gasto partido por presupuesto: fijo (marcados fijos), variable (marcados variables) y
+        /// general (lo que ningún presupuesto sigue). Suman `expense`; pueden ser negativos con reembolsos.
+        public let fixedExpense: Int?
+        public let variableExpense: Int?
+        public let generalExpense: Int?
+        /// Solo en `current`: lo apartado en presupuestos y cada presupuesto del periodo.
+        public let reserved: Int?
+        public let budgets: [BudgetLine]?
+
+        public var hasExpenseSplit: Bool { fixedExpense != nil && variableExpense != nil && generalExpense != nil }
+    }
+
+    public struct BudgetLine: Decodable, Sendable, Identifiable {
+        public let budgetId: String
+        public let name: String
+        /// `fixed` o `variable`.
+        public let expenseType: String?
+        public let allocated: Int
+        public let spent: Int
+        public let margin: Int
+
+        public var id: String { budgetId }
+        public var isFixed: Bool { expenseType == "fixed" }
     }
 
     public struct Sankey: Decodable, Sendable {

@@ -11,6 +11,8 @@ struct CashflowView: View {
         let trend: [CashflowResponse.TrendPoint]
         /// Moneda base de la cuenta (el cashflow no la trae; `list_budgets` sí).
         let currency: String
+        let labels: LabelSpendingResponse
+        let calendar: SpendingCalendar
     }
 
     var body: some View {
@@ -26,7 +28,15 @@ struct CashflowView: View {
         async let current = service.cashflow(from: WisprDate.string(month), to: WisprDate.string(end))
         async let history = service.cashflow(from: WisprDate.string(sixBack), to: WisprDate.string(end))
         async let base = service.budgets()
-        return try await Snapshot(month: current, trend: history.trend.data, currency: base.currency)
+        async let labels = service.spendingByLabel(from: WisprDate.string(month), to: WisprDate.string(end))
+        // Calendario: 13 semanas hasta el fin del mes elegido (o hoy, si es el mes en curso).
+        let calendarEnd = min(end, Date.now)
+        let calendarStart = SpendingCalendar.start(weeks: 13, end: calendarEnd)
+        async let days = service.aggregate(from: WisprDate.string(calendarStart), to: WisprDate.string(calendarEnd),
+                                           groupBy: ["day"], types: ["expense"])
+        let currency = try await base.currency
+        return try await Snapshot(month: current, trend: history.trend.data, currency: currency, labels: labels,
+                                  calendar: SpendingCalendar(buckets: days.buckets, currency: currency, end: calendarEnd))
     }
 }
 
@@ -50,9 +60,14 @@ struct CashflowContent: View {
                              currency: currency, tint: s.current.net < 0 ? .red : .primary, higherIsBetter: true)
                     savingsRate(s)
                 }
+                if s.current.hasExpenseSplit {
+                    ExpenseSplitCard(current: s.current, previous: s.previous, currency: currency)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16, alignment: .top)], spacing: 16) {
                     expenses(snapshot.month.sankey.expenseCategories)
                     trend(snapshot.trend)
+                    LabelSpendingCard(response: snapshot.labels)
+                    SpendingCalendarCard(calendar: snapshot.calendar)
                 }
             }
             .padding(24)
@@ -221,9 +236,16 @@ extension Color {
 }
 
 #if DEBUG
+extension PreviewData {
+    static var cashflowSnapshot: CashflowView.Snapshot {
+        .init(month: cashflow, trend: cashflow.trend.data, currency: "MXN", labels: labelSpending,
+              calendar: SpendingCalendar(buckets: dailySpending.buckets, currency: "MXN", end: .now))
+    }
+}
+
 #Preview("Flujo") {
     NavigationStack {
-        CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data, currency: "MXN"),
+        CashflowContent(snapshot: PreviewData.cashflowSnapshot,
                         month: WisprDate.date("2026-09-01")!,
                         service: WisprService(credentials: Credentials(endpoint: URL(string: "https://example.invalid/mcp")!, token: "preview")))
             .navigationTitle("Flujo")
@@ -233,7 +255,7 @@ extension Color {
 
 #Preview("Flujo, ancho mínimo") {
     NavigationStack {
-        CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data, currency: "MXN"),
+        CashflowContent(snapshot: PreviewData.cashflowSnapshot,
                         month: WisprDate.date("2026-09-01")!,
                         service: WisprService(credentials: Credentials(endpoint: URL(string: "https://example.invalid/mcp")!, token: "preview")))
     }

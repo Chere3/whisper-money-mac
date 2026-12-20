@@ -37,8 +37,7 @@ enum ShowcaseMode {
                                                 balances: PreviewData.netWorth.latestBalances))
             case .movimientos: TransactionsView(service: demoService)
             case .flujo:
-                CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data,
-                                                currency: "MXN"),
+                CashflowContent(snapshot: PreviewData.cashflowSnapshot,
                                 month: WisprDate.date("2026-09-01")!, service: demoService)
             case .patrimonio: NetWorthContent(worth: PreviewData.netWorth, accounts: PreviewData.accounts.accounts)
             case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WisprDate.string(.now))
@@ -85,7 +84,7 @@ private let demoService = WisprService(credentials: Credentials(endpoint: URL(st
 
 #Preview("Flujo") {
     Showcase(section: .flujo) {
-        CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data, currency: "MXN"),
+        CashflowContent(snapshot: PreviewData.cashflowSnapshot,
                         month: WisprDate.date("2026-09-01")!, service: demoService)
     }
 }
