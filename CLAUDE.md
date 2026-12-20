@@ -32,6 +32,14 @@ Tras reinstalar, el escritorio sigue mostrando la extensión vieja del widget (W
 no cambia la versión): `pkill -f BudgetsWidget.appex; killall chronod` y vuelve a abrir la app.
 macOS no previsualiza widgets; la galería `App/Views/WidgetPreviews.swift` los dibuja desde la app.
 
+Ícono: `App/AppIcon.icon` (Icon Composer, el pajarito de la marca Wispr; xcodegen lo toma solo).
+Para previsualizarlo sin instalar (deja `AppIcon.icns` en `<dir>`):
+
+```sh
+xcrun actool App/AppIcon.icon --compile <dir> --platform macosx --minimum-deployment-target 26.0 \
+  --app-icon AppIcon --output-partial-info-plist <dir>/p.plist
+```
+
 Team ID en `Config/Team.local.xcconfig` (ignorado por git). Instalar en `/Applications` es lo que
 hace que macOS registre el widget.
 
