@@ -8,10 +8,20 @@ struct WisprMacApp: App {
 
     var body: some Scene {
         WindowGroup("Wispr Money") {
-            RootView()
-                .environment(model)
-                .frame(minWidth: 820, minHeight: 520)
-                .onOpenURL { model.open($0) }
+            Group {
+                #if DEBUG
+                if let section = ShowcaseMode.requested {
+                    ShowcaseMode.screen(section).onAppear(perform: ShowcaseMode.snapshotIfRequested)
+                } else {
+                    RootView()
+                }
+                #else
+                RootView()
+                #endif
+            }
+            .environment(model)
+            .frame(minWidth: 820, minHeight: 520)
+            .onOpenURL { model.open($0) }
         }
         .onChange(of: scenePhase) { _, phase in
             // Al volver a la app, el widget también pide datos nuevos a Wispr.

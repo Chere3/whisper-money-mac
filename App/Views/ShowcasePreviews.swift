@@ -3,7 +3,50 @@ import SwiftUI
 import WisprKit
 
 // La app completa (barra lateral + pantalla) con datos sintéticos, para las capturas del README
-// (`docs/screenshots/`). Nunca uses datos reales aquí.
+// (`docs/screenshots/`). Nunca uses datos reales aquí. Además de los #Preview, una compilación Debug
+// abierta con `-showcase <sección>` (p. ej. `open WisprMoney.app --args -showcase tarjetas`) dibuja esa
+// pantalla con datos sintéticos, sin Llavero ni red.
+
+enum ShowcaseMode {
+    static var requested: AppSection? {
+        UserDefaults.standard.string(forKey: "showcase").flatMap(AppSection.init(rawValue:))
+    }
+
+    /// Con `-snapshot <ruta.png>`, la ventana se guarda a sí misma en PNG y la app se cierra. No pide
+    /// permiso de grabación de pantalla porque solo dibuja su propia vista.
+    static func snapshotIfRequested() {
+        guard let path = UserDefaults.standard.string(forKey: "snapshot") else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            if let view = NSApp.windows.first(where: \.isVisible)?.contentView,
+               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            NSApp.terminate(nil)
+        }
+    }
+
+    @ViewBuilder
+    static func screen(_ section: AppSection) -> some View {
+        Showcase(section: section) {
+            switch section {
+            case .presupuestos: BudgetsContent(response: PreviewData.budgets)
+            case .cuentas:
+                AccountsContent(snapshot: .init(accounts: PreviewData.accounts.accounts,
+                                                balances: PreviewData.netWorth.latestBalances))
+            case .movimientos: TransactionsView(service: demoService)
+            case .flujo:
+                CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data,
+                                                currency: "MXN"),
+                                month: WisprDate.date("2026-09-01")!, service: demoService)
+            case .patrimonio: NetWorthContent(worth: PreviewData.netWorth, accounts: PreviewData.accounts.accounts)
+            case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WisprDate.string(.now))
+            case .tarjetas: CreditCardsContent(snapshot: PreviewData.creditCardsSnapshot)
+            }
+        }
+    }
+}
 
 private struct Showcase<Content: View>: View {
     let section: AppSection
@@ -44,6 +87,10 @@ private let demoService = WisprService(credentials: Credentials(endpoint: URL(st
         CashflowContent(snapshot: .init(month: PreviewData.cashflow, trend: PreviewData.cashflow.trend.data, currency: "MXN"),
                         month: WisprDate.date("2026-09-01")!, service: demoService)
     }
+}
+
+#Preview("Tarjetas") {
+    Showcase(section: .tarjetas) { CreditCardsContent(snapshot: PreviewData.creditCardsSnapshot) }
 }
 
 #Preview("Cuentas") {
