@@ -57,6 +57,15 @@ public actor MCPClient {
         }
     }
 
+    /// Herramientas que el token puede usar (`tools/list`). Depende del alcance del token y del plan.
+    public func listTools() async throws -> [JSONValue] {
+        try await ensureInitialized()
+        guard case .object(let result) = try await request(method: "tools/list", params: .object([:])),
+              case .array(let tools) = result["tools"]
+        else { throw WisprError.badResponse("tools/list sin lista") }
+        return tools
+    }
+
     private func callToolOnce(_ name: String, arguments: [String: JSONValue]) async throws -> Data {
         try await ensureInitialized()
         let result = try await request(method: "tools/call",
