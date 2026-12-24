@@ -1,6 +1,6 @@
 import Charts
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
 // Tarjetas nuevas de Flujo: gasto fijo/variable/general con lo reservado en presupuestos, gasto por
 // etiqueta y el calendario de gasto diario.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plan de pagos de deudas guardado como *estado* de un widget del dashboard de Wispr Money.
+/// Plan de pagos de deudas guardado como *estado* de un widget del dashboard de Whisper Money.
 /// Los pasos y deudas llegan como texto separado por `|` (esquema fijo del widget).
 public struct DebtPlan: Sendable, Equatable {
     /// El esquema del widget no trae moneda: todos los montos del plan son MXN.
@@ -136,8 +136,8 @@ public enum DebtPlanParser {
                      amount: amount, asOf: f[5], flag: f.count > 6 ? DebtPlan.Flag(raw: f[6]) : nil)
     }
 
-    /// Solo `YYYY-MM-DD` completo (`WisprDate.date` también acepta `YYYY-MM`).
+    /// Solo `YYYY-MM-DD` completo (`WhisperDate.date` también acepta `YYYY-MM`).
     static func isDay(_ text: String) -> Bool {
-        text.split(separator: "-", omittingEmptySubsequences: false).count == 3 && WisprDate.date(text) != nil
+        text.split(separator: "-", omittingEmptySubsequences: false).count == 3 && WhisperDate.date(text) != nil
     }
 }

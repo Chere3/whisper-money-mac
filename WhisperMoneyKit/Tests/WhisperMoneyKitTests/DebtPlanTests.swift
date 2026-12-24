@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WisprKit
+@testable import WhisperMoneyKit
 
 // Fixtures sintéticos con la forma del estado del widget del plan (nombres y montos inventados).
 

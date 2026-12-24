@@ -1,6 +1,6 @@
 import SwiftUI
 import WidgetKit
-import WisprKit
+import WhisperMoneyKit
 
 /// Widget de tarjetas y ahorro del mes. Cada actualización consulta en vivo `get_credit_card_usage`,
 /// `list_accounts` y `get_monthly_savings`; no guarda montos. Si falla muestra "Sin conexión".
@@ -29,7 +29,7 @@ struct CardsSavingsProvider: TimelineProvider {
             guard let credentials = try CredentialStore.fromBundle().load() else {
                 return CardsSavingsEntry(date: .now, state: .notConfigured)
             }
-            let service = WisprService(credentials: credentials)
+            let service = WhisperService(credentials: credentials)
             async let cards = service.creditCardUsage()
             async let accounts = service.accounts()
             async let savings = service.monthlySavings()
@@ -52,13 +52,13 @@ struct CardsSavingsWidget: Widget {
             CardsSavingsWidgetView(entry: entry)
         }
         .configurationDisplayName("Tarjetas y ahorro")
-        .description("Uso de tus tarjetas, el pago más próximo y el ahorro del mes, consultados en vivo a Wispr Money.")
+        .description("Uso de tus tarjetas, el pago más próximo y el ahorro del mes, consultados en vivo a Whisper Money.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 @main
-struct WisprWidgets: WidgetBundle {
+struct WhisperWidgets: WidgetBundle {
     init() {
         DSFonts.register()
     }

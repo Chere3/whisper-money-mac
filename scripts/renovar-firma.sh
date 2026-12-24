@@ -26,7 +26,7 @@ if [ "$1" = "--instalar" ]; then
 	<array>
 		<string>/bin/sh</string>
 		<string>-c</string>
-		<string>"\$0" || osascript -e 'display notification "Falló la renovación de la firma. Revisa ~/Library/Logs/wispr-renovar-firma.log" with title "Wispr Money"'</string>
+		<string>"\$0" || osascript -e 'display notification "Falló la renovación de la firma. Revisa ~/Library/Logs/wispr-renovar-firma.log" with title "Whisper Money"'</string>
 		<string>$PWD/scripts/renovar-firma.sh</string>
 	</array>
 	<key>EnvironmentVariables</key>
@@ -67,7 +67,7 @@ EOF
 fi
 
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-APP=.build/xcode/Build/Products/Debug/WisprMoney.app
+APP=.build/xcode/Build/Products/Debug/WhisperMoney.app
 
 echo "== $(date) =="
 for perfil in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile; do
@@ -78,16 +78,19 @@ for perfil in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.p
 done
 
 xcodegen generate --quiet
-xcodebuild -project WisprMac.xcodeproj -scheme WisprMac -derivedDataPath .build/xcode \
+xcodebuild -project WhisperMac.xcodeproj -scheme WhisperMac -derivedDataPath .build/xcode \
     -allowProvisioningUpdates -quiet build
 
+pkill -x WhisperMoney || true
+ditto "$APP" /Applications/WhisperMoney.app
+codesign --verify --deep --strict /Applications/WhisperMoney.app
+# Copia instalada con el nombre anterior: comparte bundle ID con la nueva.
 pkill -x WisprMoney || true
-ditto "$APP" /Applications/WisprMoney.app
-codesign --verify --deep --strict /Applications/WisprMoney.app
+rm -rf /Applications/WisprMoney.app
 # WidgetKit cachea la extensión vieja si no cambia la versión.
 pkill -f BudgetsWidget.appex || true
 killall chronod || true
-open -gj /Applications/WisprMoney.app
+open -gj /Applications/WhisperMoney.app
 
 echo "Firma renovada; vence $(security cms -D -i "$APP/Contents/embedded.provisionprofile" 2>/dev/null \
     | plutil -extract ExpirationDate raw -o - -)"

@@ -1,6 +1,6 @@
 import Foundation
 
-// Tarjetas de crédito. Wispr ya no les lleva saldo: en `get_net_worth` su valor quedó congelado.
+// Tarjetas de crédito. Whisper Money ya no les lleva saldo: en `get_net_worth` su valor quedó congelado.
 // Lo vigente es su *uso* (`credit_card_usage`) y el estado de cuenta estimado (`credit_card_statement`),
 // que llegan en cada fila de `list_accounts` y, con la serie diaria, en `get_credit_card_usage`.
 // Todo opcional: el servidor manda `null` mientras la tarjeta no tiene límite o fechas de corte.
