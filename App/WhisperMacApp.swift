@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct WisprMacApp: App {
+struct WhisperMacApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -11,7 +11,7 @@ struct WisprMacApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Wispr Money") {
+        WindowGroup("Whisper Money") {
             Group {
                 #if DEBUG
                 if let section = ShowcaseMode.requested {
@@ -28,7 +28,7 @@ struct WisprMacApp: App {
             .onOpenURL { model.open($0) }
         }
         .onChange(of: scenePhase) { _, phase in
-            // Al volver a la app, el widget también pide datos nuevos a Wispr.
+            // Al volver a la app, el widget también pide datos nuevos a Whisper Money.
             if phase == .active { WidgetCenter.shared.reloadAllTimelines() }
         }
         .commands {

@@ -1,12 +1,12 @@
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
 /// Editar un movimiento: categoría, etiquetas y notas (se pueden cambiar en cualquier movimiento,
 /// también importados y partes de una división). Solo se mandan los cambios.
 struct TransactionEditView: View {
-    let service: WisprService
-    let transaction: WisprKit.Transaction
-    let categories: [WisprKit.Category]
+    let service: WhisperService
+    let transaction: WhisperMoneyKit.Transaction
+    let categories: [WhisperMoneyKit.Category]
     let labels: [LabelsResponse.Label]
     let onSaved: () -> Void
 
@@ -105,7 +105,7 @@ struct TransactionEditView: View {
             onSaved()
             dismiss()
         } catch {
-            // Lo que alcanzó a guardarse ya está en Wispr: la lista se vuelve a pedir igual.
+            // Lo que alcanzó a guardarse ya está en Whisper Money: la lista se vuelve a pedir igual.
             onSaved()
             self.error = error.localizedDescription
         }
@@ -115,9 +115,9 @@ struct TransactionEditView: View {
 /// Dividir un movimiento en partes con su propia categoría. La primera parte es el resto, así la
 /// suma siempre cuadra con el original. Las etiquetas del original se copian a cada parte.
 struct SplitTransactionView: View {
-    let service: WisprService
-    let transaction: WisprKit.Transaction
-    let categories: [WisprKit.Category]
+    let service: WhisperService
+    let transaction: WhisperMoneyKit.Transaction
+    let categories: [WhisperMoneyKit.Category]
     let onSaved: () -> Void
 
     private struct Draft: Identifiable {
@@ -177,7 +177,7 @@ struct SplitTransactionView: View {
                 Button("Agregar parte", systemImage: "plus") { drafts.append(Draft()) }
                     .disabled(drafts.count + 1 >= TransactionSplit.maxParts)
             }
-            Text("Wispr reemplaza el movimiento por sus partes. Para deshacerlo usa «Unir partes» en cualquiera de ellas.")
+            Text("Whisper Money reemplaza el movimiento por sus partes. Para deshacerlo usa «Unir partes» en cualquiera de ellas.")
                 .font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
             if case .failure(let problem) = result, drafts.contains(where: { $0.amount != nil }) {
                 Text(problem.localizedDescription).foregroundStyle(DS.warning)

@@ -1,12 +1,15 @@
-# CLAUDE.md — Wispr Money para Mac
+# CLAUDE.md — Whisper Money para Mac
 
-App nativa de macOS (SwiftUI, sin vistas web) + widget WidgetKit para Wispr Money self-hosted.
+App nativa de macOS (SwiftUI, sin vistas web) + widget WidgetKit para Whisper Money self-hosted.
 Arquitectura, pantallas y principio "nada pre-cacheado" en `README.md`. Idioma: español.
+
+Los identificadores que ya están guardados en el Mac conservan el nombre anterior (`mx.diego.wisprmac`,
+`wisprmac://`, `wispr-money-mcp`, `WISPR_*`): cambiarlos borraría la sesión y los widgets instalados.
 
 ## Reglas no negociables
 
-- **Conexión directa, sin caché:** toda cifra viene de una llamada en vivo al MCP de Wispr
-  (`WisprKit/MCPClient`). Nada de persistir montos (ni UserDefaults, ni app group, ni archivos).
+- **Conexión directa, sin caché:** toda cifra viene de una llamada en vivo al MCP de Whisper Money
+  (`WhisperMoneyKit/MCPClient`). Nada de persistir montos (ni UserDefaults, ni app group, ni archivos).
   Si una consulta falla se muestra el error, nunca valores anteriores.
 - El widget refresca ~cada 15 min pidiendo en vivo, muestra la hora de consulta y "Sin conexión"
   si falla (acordado con Diego).
@@ -23,16 +26,16 @@ Arquitectura, pantallas y principio "nada pre-cacheado" en `README.md`. Idioma: 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodegen generate
-xcodebuild -project WisprMac.xcodeproj -scheme WisprMac -derivedDataPath .build/xcode -allowProvisioningUpdates build
-pkill -x WisprMoney; ditto .build/xcode/Build/Products/Debug/WisprMoney.app /Applications/WisprMoney.app && open /Applications/WisprMoney.app
-./scripts/test.sh                      # tests de WisprKit
+xcodebuild -project WhisperMac.xcodeproj -scheme WhisperMac -derivedDataPath .build/xcode -allowProvisioningUpdates build
+pkill -x WhisperMoney; ditto .build/xcode/Build/Products/Debug/WhisperMoney.app /Applications/WhisperMoney.app && open /Applications/WhisperMoney.app
+./scripts/test.sh                      # tests de WhisperMoneyKit
 ```
 
 Tras reinstalar, el escritorio sigue mostrando la extensión vieja del widget (WidgetKit la cachea si
 no cambia la versión): `pkill -f BudgetsWidget.appex; killall chronod` y vuelve a abrir la app.
 macOS no previsualiza widgets; la galería `App/Views/WidgetPreviews.swift` los dibuja desde la app.
 
-Ícono: `App/AppIcon.icon` (Icon Composer, el pajarito de la marca Wispr; xcodegen lo toma solo).
+Ícono: `App/AppIcon.icon` (Icon Composer, el pajarito de la marca Whisper Money; xcodegen lo toma solo).
 Para previsualizarlo sin instalar (deja `AppIcon.icns` en `<dir>`):
 
 ```sh
@@ -68,7 +71,7 @@ datos sintéticos de `Shared/PreviewData.swift`. El vidrio queda para sidebar y 
 `Shared/BudgetStyle.swift`, compartidos con el widget; en modo tintado el exceso se lee por opacidad.
 
 Capturas sin Xcode (solo Debug, datos sintéticos, al scratchpad):
-`WisprMoney.app/Contents/MacOS/WisprMoney -showcase <sección> -snapshot <ruta.png> -appearance light|dark`.
+`WhisperMoney.app/Contents/MacOS/WhisperMoney -showcase <sección> -snapshot <ruta.png> -appearance light|dark`.
 La captura no incluye la barra lateral de vidrio. Para el README: RenderPreview de
 `ShowcasePreviews.swift` y `WidgetPreviews.swift` a `raw-*.png` y luego
 `uv run --no-project --with pillow python scripts/make-docs-images.py <carpeta>`. Si el MCP `xcode`
@@ -79,5 +82,5 @@ CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= build` (sin Llavero comp
 para el showcase).
 
 Pendiente de Diego: el `current` de `get_net_worth` no coincide con la suma de cuentas
-(préstamos y tarjetas como deuda). Patrimonio muestra la cifra de Wispr y, debajo, la suma propia.
-Seguimiento en el issue #2. Repo: github.com/Chere3/wispr-money-mac.
+(préstamos y tarjetas como deuda). Patrimonio muestra la cifra de Whisper Money y, debajo, la suma propia.
+Seguimiento en el issue #2. Repo: github.com/Chere3/whisper-money-mac.

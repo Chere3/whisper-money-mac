@@ -1,8 +1,8 @@
 #if DEBUG
 import Foundation
-import WisprKit
+import WhisperMoneyKit
 
-/// Datos sintéticos solo para `#Preview`. Cifras inventadas; nunca datos reales de Wispr.
+/// Datos sintéticos solo para `#Preview`. Cifras inventadas; nunca datos reales de Whisper Money.
 enum PreviewData {
     static let budgets: BudgetsResponse = decode("""
     {"currency":"MXN","budgets":[
@@ -47,15 +47,15 @@ enum PreviewData {
              "available": -120_000, "period_from": day(-32), "period_to": day(0), "daily": series(1_620_000, days: 32)],
         ]
         let data = try! JSONSerialization.data(withJSONObject: ["credit_cards": cards])
-        return try! WisprDecoder.decode(CreditCardUsageResponse.self, from: data)
+        return try! WhisperDecoder.decode(CreditCardUsageResponse.self, from: data)
     }()
 
     /// Dos metas únicas (una atrasada, otra completa) y una mensual con ocho meses de historial.
     static let savingsGoals: SavingsGoalsResponse = {
         let calendar = Calendar.current
-        let thisMonth = WisprDate.startOfMonth(.now)
+        let thisMonth = WhisperDate.startOfMonth(.now)
         func month(_ offset: Int) -> String {
-            String(WisprDate.string(calendar.date(byAdding: .month, value: offset, to: thisMonth)!).prefix(7))
+            String(WhisperDate.string(calendar.date(byAdding: .month, value: offset, to: thisMonth)!).prefix(7))
         }
         let statuses = ["partial", "met", "met", "missed", "met", "met", "missed", "met"]
         let history: [[String: Any]] = statuses.enumerated().map { i, status in
@@ -78,7 +78,7 @@ enum PreviewData {
                          "history": history, "months_met": 5, "months_closed": 7, "streak": 1, "best_streak": 2]],
         ]
         let data = try! JSONSerialization.data(withJSONObject: ["currency": "MXN", "savings_goals": goals])
-        return try! WisprDecoder.decode(SavingsGoalsResponse.self, from: data)
+        return try! WhisperDecoder.decode(SavingsGoalsResponse.self, from: data)
     }()
 
     static let monthlySavings: MonthlySavingsResponse = decode("""
@@ -106,24 +106,24 @@ enum PreviewData {
             var amount = [0, 18_000, 32_000, 54_000][(i * 7 + dayOfMonth) % 4]
             if weekday == 1 || weekday == 7 { amount += 85_000 }
             if dayOfMonth == 15 || dayOfMonth == 1 { amount += 240_000 }
-            return ["day": WisprDate.string(date), "currency": "MXN", "sum": -amount, "count": amount == 0 ? 0 : 1 + i % 3]
+            return ["day": WhisperDate.string(date), "currency": "MXN", "sum": -amount, "count": amount == 0 ? 0 : 1 + i % 3]
         }
         let data = try! JSONSerialization.data(withJSONObject: ["buckets": buckets])
-        return try! WisprDecoder.decode(AggregateResponse.self, from: data)
+        return try! WhisperDecoder.decode(AggregateResponse.self, from: data)
     }()
 
     /// `YYYY-MM-DD` a `offset` días de hoy: las fechas de los ejemplos siempre caen cerca del presente.
     static func day(_ offset: Int) -> String {
-        WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
+        WhisperDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
     }
 
     /// 12 meses: activos que crecen, tarjetas en negativo y un préstamo que baja.
     static let netWorth: NetWorthResponse = {
         let calendar = Calendar.current
-        let start = calendar.date(byAdding: .month, value: -11, to: WisprDate.startOfMonth(.now))!
+        let start = calendar.date(byAdding: .month, value: -11, to: WhisperDate.startOfMonth(.now))!
         let points: [[String: Any]] = (0..<12).map { i in
             let date = calendar.date(byAdding: .month, value: i, to: start)!
-            let label = String(WisprDate.string(date).prefix(7))
+            let label = String(WhisperDate.string(date).prefix(7))
             let wave = Int(sin(Double(i) / 1.7) * 400_000)
             return [
                 "month": label,
@@ -140,7 +140,7 @@ enum PreviewData {
             "current": ["current": 4_024_523, "previous": 3_400_000, "currency_code": "MXN"],
             "evolution": ["data": points],
         ]
-        return try! WisprDecoder.decode(NetWorthResponse.self, from: JSONSerialization.data(withJSONObject: json))
+        return try! WhisperDecoder.decode(NetWorthResponse.self, from: JSONSerialization.data(withJSONObject: json))
     }()
 
     static let cashflow: CashflowResponse = decode("""
@@ -184,7 +184,7 @@ enum PreviewData {
     /// Plan de deudas con fechas relativas a hoy: un paso no visto, uno hecho, uno sin monto.
     static let debtPlan: DebtPlan = {
         func day(_ offset: Int) -> String {
-            WisprDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
+            WhisperDate.string(Calendar.current.date(byAdding: .day, value: offset, to: .now)!)
         }
         let state: [String: Any] = [
             "planDate": ["value": day(-7)],
@@ -223,7 +223,7 @@ enum PreviewData {
     }
 
     private static func decode<T: Decodable>(_ json: String) -> T {
-        try! WisprDecoder.decode(T.self, from: Data(json.utf8))
+        try! WhisperDecoder.decode(T.self, from: Data(json.utf8))
     }
 }
 #endif

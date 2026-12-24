@@ -1,10 +1,10 @@
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
 /// Ahorro: el mes en curso de las metas mensuales (`get_monthly_savings`) y cada meta con su avance
 /// (`list_savings_goals`). Las aportaciones son los movimientos con la etiqueta de la meta.
 struct SavingsView: View {
-    let service: WisprService
+    let service: WhisperService
 
     struct Snapshot {
         let goals: SavingsGoalsResponse
@@ -15,7 +15,7 @@ struct SavingsView: View {
         LiveView(load: load) { snapshot in
             if snapshot.goals.savingsGoals.isEmpty {
                 ContentUnavailableView("Sin metas de ahorro", systemImage: "banknote",
-                                       description: Text("Crea una meta en Wispr y aparecerá aquí."))
+                                       description: Text("Crea una meta en Whisper Money y aparecerá aquí."))
             } else {
                 SavingsContent(snapshot: snapshot)
             }
@@ -99,7 +99,7 @@ struct SavingsContent: View {
     }
 
     private func monthName(_ raw: String) -> String {
-        guard let text = WisprDate.date(raw)?.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "es_MX"))) else { return raw }
+        guard let text = WhisperDate.date(raw)?.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "es_MX"))) else { return raw }
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 }
@@ -252,7 +252,7 @@ private struct MonthStrip: View {
     }
 
     private func label(_ raw: String) -> String {
-        WisprDate.date(raw).map { $0.formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "es_MX"))) } ?? raw
+        WhisperDate.date(raw).map { $0.formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "es_MX"))) } ?? raw
     }
 }
 

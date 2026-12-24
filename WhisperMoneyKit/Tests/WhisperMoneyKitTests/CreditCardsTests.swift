@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WisprKit
+@testable import WhisperMoneyKit
 
 // Fixtures sintéticos con la forma de list_accounts / get_credit_card_usage (montos inventados).
 
@@ -21,7 +21,7 @@ import Testing
      {"id":"a1","name":"Nómina","type":"checking","currency":"MXN","bank":"Banco","is_connected":true}
     ]}
     """
-    let r = try WisprDecoder.decode(AccountsResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(AccountsResponse.self, from: Data(json.utf8))
     let gold = r.accounts[0]
     #expect(gold.isCreditCard)
     #expect(gold.creditCardDetail?.creditLimit == 2_000_000)
@@ -45,7 +45,7 @@ import Testing
       "period_from":"2026-01-01","period_to":"2026-01-03","used_formatted":"$1,200.00",
       "daily":[{"date":"2026-01-01","used":0},{"date":"2026-01-02","used":80000},{"date":"2026-01-03","used":120000}]}]}
     """
-    let r = try WisprDecoder.decode(CreditCardUsageResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(CreditCardUsageResponse.self, from: Data(json.utf8))
     let card = try #require(r.creditCards.first)
     #expect(card.daily?.count == 3)
     #expect(card.usage.isOverLimit)
@@ -54,6 +54,6 @@ import Testing
 
 @Test func nextPaymentRemainingNeverNegative() throws {
     let json = #"{"amount":100,"paid":250}"#
-    let p = try WisprDecoder.decode(CreditCardStatement.NextPayment.self, from: Data(json.utf8))
+    let p = try WhisperDecoder.decode(CreditCardStatement.NextPayment.self, from: Data(json.utf8))
     #expect(p.remaining == 0)
 }

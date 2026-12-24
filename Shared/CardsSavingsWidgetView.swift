@@ -1,6 +1,6 @@
 import SwiftUI
 import WidgetKit
-import WisprKit
+import WhisperMoneyKit
 
 /// Una "foto" del widget Tarjetas y ahorro: uso de tarjetas (`get_credit_card_usage`), siguiente
 /// pago (`list_accounts`) y el ahorro del mes (`get_monthly_savings`), o por qué falló la consulta.
@@ -46,7 +46,7 @@ struct CardsSavingsWidgetView: View {
         case .live(let data):
             live(data)
         case .notConfigured:
-            message("Abre Wispr Money para conectar tu servidor.", symbol: "key")
+            message("Abre Whisper Money para conectar tu servidor.", symbol: "key")
         case .failed(let reason):
             message(reason, symbol: "wifi.exclamationmark", title: "Sin conexión")
         }
@@ -176,8 +176,8 @@ struct CardsSavingsWidgetView: View {
                          {"account_id":"b","name":"Tarjeta","currency":"MXN","limit":100,"used":30,"available":70}]}
         """
         let savings = #"{"currency":"MXN","month":"2026-01","saved":40,"target":100,"days_left":10,"goals":[]}"#
-        return .init(cards: try! WisprDecoder.decode(CreditCardUsageResponse.self, from: Data(cards.utf8)).creditCards,
+        return .init(cards: try! WhisperDecoder.decode(CreditCardUsageResponse.self, from: Data(cards.utf8)).creditCards,
                      nextPayments: [:],
-                     savings: try! WisprDecoder.decode(MonthlySavingsResponse.self, from: Data(savings.utf8)))
+                     savings: try! WhisperDecoder.decode(MonthlySavingsResponse.self, from: Data(savings.utf8)))
     }()
 }

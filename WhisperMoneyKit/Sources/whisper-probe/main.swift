@@ -1,10 +1,10 @@
 import Foundation
-import WisprKit
+import WhisperMoneyKit
 
-// Prueba la conexión real con Wispr Money sin Xcode. Imprime solo conteos, nombres y formas, nunca montos.
-//   WISPR_ENDPOINT=https://<host>/mcp WISPR_TOKEN=<token> swift run wispr-probe
-//   … wispr-probe --tools                     herramientas del token y sus argumentos
-//   … wispr-probe --shapes <tool> ['<json>']  árbol de claves y tipos de la respuesta (sin valores)
+// Prueba la conexión real con Whisper Money sin Xcode. Imprime solo conteos, nombres y formas, nunca montos.
+//   WISPR_ENDPOINT=https://<host>/mcp WISPR_TOKEN=<token> swift run whisper-probe
+//   … whisper-probe --tools                     herramientas del token y sus argumentos
+//   … whisper-probe --shapes <tool> ['<json>']  árbol de claves y tipos de la respuesta (sin valores)
 
 let env = ProcessInfo.processInfo.environment
 guard let raw = env["WISPR_ENDPOINT"], let endpoint = URL(string: raw), var token = env["WISPR_TOKEN"], !token.isEmpty else {
@@ -15,7 +15,7 @@ if token.lowercased().hasPrefix("bearer ") { token = String(token.dropFirst(7)) 
 
 let args = Array(CommandLine.arguments.dropFirst())
 let client = MCPClient(endpoint: endpoint, token: token)
-let service = WisprService(client: client)
+let service = WhisperService(client: client)
 
 /// Solo claves y tipos: los arreglos se resumen con la unión de las formas de sus elementos.
 func shape(_ value: JSONValue) -> JSONValue {
@@ -65,7 +65,7 @@ do {
         print("OK list_budgets: \(budgets.budgets.count) presupuestos (\(budgets.budgets.map(\.name).joined(separator: ", ")))")
         let accounts = try await service.accounts()
         print("OK list_accounts: \(accounts.accounts.count) cuentas")
-        let today = WisprDate.string(.now)
+        let today = WhisperDate.string(.now)
         let worth = try await service.netWorth(from: today, to: today)
         print("OK get_net_worth: \(worth.latestBalances.count) cuentas con saldo")
         let cards = try await service.creditCardUsage()
@@ -73,7 +73,7 @@ do {
         let goals = try await service.savingsGoals()
         let month = try await service.monthlySavings()
         print("OK list_savings_goals: \(goals.savingsGoals.count) metas · get_monthly_savings: \(month.goals?.count ?? 0) mensuales")
-        let first = WisprDate.string(WisprDate.startOfMonth(.now))
+        let first = WhisperDate.string(WhisperDate.startOfMonth(.now))
         let flow = try await service.cashflow(from: first, to: today)
         print("OK get_cashflow: desglose fijo/variable \(flow.summary.current.hasExpenseSplit ? "sí" : "no"), \(flow.summary.current.budgets?.count ?? 0) presupuestos")
         let byLabel = try await service.spendingByLabel(from: first, to: today)

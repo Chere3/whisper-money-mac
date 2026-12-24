@@ -1,7 +1,7 @@
 #if DEBUG
 import SwiftUI
 import WidgetKit
-import WisprKit
+import WhisperMoneyKit
 
 // macOS no previsualiza extensiones de widget: esta galería dibuja la vista del widget desde la
 // app, a los tamaños del escritorio, con datos sintéticos. La prueba final es el widget real.

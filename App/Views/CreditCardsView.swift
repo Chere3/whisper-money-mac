@@ -1,11 +1,11 @@
 import Charts
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
 /// Tarjetas: uso contra el límite con su serie diaria (`get_credit_card_usage`, toda la cuenta) y el
 /// siguiente pago estimado (`credit_card_statement` de `list_accounts`). Las tarjetas ya no tienen saldo.
 struct CreditCardsView: View {
-    let service: WisprService
+    let service: WhisperService
 
     struct Snapshot {
         let cards: [CreditCardUsageResponse.Card]
@@ -16,7 +16,7 @@ struct CreditCardsView: View {
         LiveView(load: load) { snapshot in
             if snapshot.cards.isEmpty {
                 ContentUnavailableView("Sin tarjetas de crédito", systemImage: "creditcard",
-                                       description: Text("Wispr no reporta tarjetas activas."))
+                                       description: Text("Whisper Money no reporta tarjetas activas."))
             } else {
                 CreditCardsContent(snapshot: snapshot)
             }
@@ -144,7 +144,7 @@ struct CreditCardTile: View {
                 if usage.limit != nil {
                     UsageBar(fraction: usage.fraction, fill: DS.chart(1))
                 } else {
-                    Text("Sin límite capturado en Wispr").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
+                    Text("Sin límite capturado en Whisper Money").font(.plex(.caption)).foregroundStyle(DS.mutedForeground)
                 }
             }
 
@@ -225,7 +225,7 @@ struct CreditCardTile: View {
 
     private func chart(_ daily: [CreditCardUsageResponse.Day]) -> some View {
         let points = daily.compactMap { day in
-            WisprDate.date(day.date).map { (date: $0, value: Money.double(day.used, currency: card.currency)) }
+            WhisperDate.date(day.date).map { (date: $0, value: Money.double(day.used, currency: card.currency)) }
         }
         return Chart(points, id: \.date) { point in
             AreaMark(x: .value("Día", point.date), y: .value("En uso", point.value))
