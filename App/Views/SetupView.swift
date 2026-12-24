@@ -6,7 +6,7 @@ struct SetupView: View {
             Image(systemName: "dollarsign.circle")
                 .font(.system(size: 48))
                 .foregroundStyle(DS.mutedForeground)
-            Text("Conectar con Wispr Money")
+            Text("Conectar con Whisper Money")
                 .font(.plex(.title2).weight(.semibold))
             Text("La app consulta tu servidor en vivo por MCP. El token se guarda en el Llavero de macOS; ningún dato financiero se guarda en la Mac.")
                 .multilineTextAlignment(.center)

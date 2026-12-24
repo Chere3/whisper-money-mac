@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WisprKit
+@testable import WhisperMoneyKit
 
 @Test func splitPartsPutTheRestFirstWithTheOriginalSign() throws {
     let parts = try TransactionSplit.parts(total: -10_000, restCategoryID: "food",
@@ -38,7 +38,7 @@ import Testing
      {"id":"t2","date":"2026-01-02","description":"Súper","amount":-500,"currency":"MXN","category_id":"c1","category":"Comida",
       "account_id":"a1","account":"Nómina","source":"imported","notes":null,"split_parent_id":"t0","labels":[{"id":"l1","name":"Casa"}]}]}
     """
-    let r = try WisprDecoder.decode(TransactionsResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(TransactionsResponse.self, from: Data(json.utf8))
     #expect(r.transactions[0].isManual)
     #expect(!r.transactions[0].isSplitPart)
     #expect(r.transactions[0].notes == "con tarjeta")

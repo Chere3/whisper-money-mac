@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WisprKit
+@testable import WhisperMoneyKit
 
 // Fixtures sintéticos con la forma de get_cashflow / spending_by_label / aggregate_transactions.
 
@@ -16,7 +16,7 @@ import Testing
      "sankey":{"income_categories":[],"expense_categories":[],"total_income":100,"total_expense":90},
      "trend":{"data":[]}}
     """
-    let r = try WisprDecoder.decode(CashflowResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(CashflowResponse.self, from: Data(json.utf8))
     let current = r.summary.current
     #expect(current.hasExpenseSplit)
     #expect(current.fixedExpense! + current.variableExpense! + current.generalExpense! == current.expense)
@@ -32,7 +32,7 @@ import Testing
      "previous":{"income":1,"expense":1,"net":0,"savings_rate":null,"savings":0,"investments":0}},
      "sankey":{"income_categories":[],"expense_categories":[],"total_income":1,"total_expense":1},"trend":{"data":[]}}
     """
-    let r = try WisprDecoder.decode(CashflowResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(CashflowResponse.self, from: Data(json.utf8))
     #expect(!r.summary.current.hasExpenseSplit)
 }
 
@@ -41,14 +41,14 @@ import Testing
     {"currency":"MXN","total":3000,"total_formatted":"$30.00","previous_from":"2025-12-01","previous_to":"2025-12-31",
      "labels":[{"label_id":"l1","name":"Viaje","color":"blue","amount":2000,"amount_formatted":"$20.00","previous_amount":500}]}
     """
-    let s = try WisprDecoder.decode(LabelSpendingResponse.self, from: Data(spending.utf8))
+    let s = try WhisperDecoder.decode(LabelSpendingResponse.self, from: Data(spending.utf8))
     #expect(s.labels.first?.previousAmount == 500)
 
     let labels = """
     {"space_id":"s1","labels":[{"id":"l1","name":"Viaje","color":"blue","archived":false,"archived_at":null},
      {"id":"l2","name":"Viejo","color":"gray","archived":true,"archived_at":"2026-01-01T00:00:00Z"}]}
     """
-    let l = try WisprDecoder.decode(LabelsResponse.self, from: Data(labels.utf8))
+    let l = try WhisperDecoder.decode(LabelsResponse.self, from: Data(labels.utf8))
     #expect(l.labels.map(\.isArchived) == [false, true])
 }
 
@@ -58,7 +58,7 @@ import Testing
      "buckets":[{"day":"2026-01-05","currency":"MXN","sum":-1500,"count":2,"sum_formatted":"-$15.00"},
                 {"day":"2026-01-06","currency":"USD","sum":-100,"count":1}]}
     """
-    let r = try WisprDecoder.decode(AggregateResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(AggregateResponse.self, from: Data(json.utf8))
     #expect(r.buckets.map(\.period) == ["2026-01-05", "2026-01-06"])
     #expect(r.buckets[0].sum == -1500)
 }

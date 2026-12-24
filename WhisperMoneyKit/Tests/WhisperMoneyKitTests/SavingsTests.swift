@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WisprKit
+@testable import WhisperMoneyKit
 
 // Fixtures sintéticos con la forma de list_savings_goals / get_monthly_savings (montos inventados).
 
@@ -20,7 +20,7 @@ import Testing
        "months_met":1,"months_closed":1,"cumulative_difference":50000,"streak":1,"best_streak":1}}
     ]}
     """
-    let r = try WisprDecoder.decode(SavingsGoalsResponse.self, from: Data(json.utf8))
+    let r = try WhisperDecoder.decode(SavingsGoalsResponse.self, from: Data(json.utf8))
     let trip = r.savingsGoals[0]
     #expect(!trip.isMonthly)
     #expect(trip.progress?.fraction == 0.25)
@@ -42,7 +42,7 @@ import Testing
     {"currency":"MXN","month":"2026-03","saved":0,"target":0,"days_left":12,"goals":[],"last_month":null,
      "saved_formatted":"$0.00","target_formatted":"$0.00"}
     """
-    let e = try WisprDecoder.decode(MonthlySavingsResponse.self, from: Data(empty.utf8))
+    let e = try WhisperDecoder.decode(MonthlySavingsResponse.self, from: Data(empty.utf8))
     #expect(!e.hasGoals)
     #expect(e.fraction == nil)
     #expect(e.lastMonth == nil)
@@ -53,7 +53,7 @@ import Testing
       "status":"in_progress","income_base":null,"remaining":450000,"days_left":12}}],
      "last_month":{"month":"2026-02","met":1,"total":2}}
     """
-    let f = try WisprDecoder.decode(MonthlySavingsResponse.self, from: Data(full.utf8))
+    let f = try WhisperDecoder.decode(MonthlySavingsResponse.self, from: Data(full.utf8))
     #expect(f.hasGoals)
     #expect(f.fraction == 0.25)
     #expect(f.lastMonth?.met == 1)

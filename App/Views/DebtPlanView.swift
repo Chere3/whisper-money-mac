@@ -1,11 +1,11 @@
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
-/// El plan de deudas vive como estado de un widget del dashboard de Wispr (`list_dashboards` +
+/// El plan de deudas vive como estado de un widget del dashboard de Whisper Money (`list_dashboards` +
 /// `get_widget`). Solo lectura: el corte del domingo marca los pasos solos a partir de los
 /// movimientos reales y deja la evidencia en `doneInfo`.
 struct DebtPlanView: View {
-    let service: WisprService
+    let service: WhisperService
 
     struct Snapshot {
         let plan: DebtPlan?
@@ -14,10 +14,10 @@ struct DebtPlanView: View {
     var body: some View {
         LiveView(key: 0, load: load) { snapshot in
             if let plan = snapshot.plan, !plan.steps.isEmpty {
-                DebtPlanContent(plan: plan, today: WisprDate.string(.now))
+                DebtPlanContent(plan: plan, today: WhisperDate.string(.now))
             } else {
-                ContentUnavailableView("No hay plan cargado en Wispr", systemImage: "checklist",
-                                       description: Text("El plan se lee del widget «Plan de deudas» del dashboard de Wispr."))
+                ContentUnavailableView("No hay plan cargado en Whisper Money", systemImage: "checklist",
+                                       description: Text("El plan se lee del widget «Plan de deudas» del dashboard de Whisper Money."))
             }
         }
     }
@@ -228,7 +228,7 @@ struct DebtPlanContent: View {
 
     /// "10 dic"; con año si no es el año en curso o si se pide.
     private func day(_ iso: String, withYear: Bool = false) -> String {
-        guard let date = WisprDate.date(iso) else { return iso }
+        guard let date = WhisperDate.date(iso) else { return iso }
         var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_MX"))
         if withYear || !iso.hasPrefix(today.prefix(4)) { style = style.year() }
         return date.formatted(style).replacingOccurrences(of: ".", with: "")
@@ -257,7 +257,7 @@ private extension DebtPlan.Flag {
 #if DEBUG
 #Preview("Plan de deudas") {
     NavigationStack {
-        DebtPlanContent(plan: PreviewData.debtPlan, today: WisprDate.string(.now))
+        DebtPlanContent(plan: PreviewData.debtPlan, today: WhisperDate.string(.now))
             .navigationTitle("Plan de deudas")
     }
     .frame(width: 1080, height: 760)

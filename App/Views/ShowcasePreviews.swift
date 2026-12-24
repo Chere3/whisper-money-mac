@@ -1,10 +1,10 @@
 #if DEBUG
 import SwiftUI
-import WisprKit
+import WhisperMoneyKit
 
 // La app completa (barra lateral + pantalla) con datos sintéticos, para las capturas del README
 // (`docs/screenshots/`). Nunca uses datos reales aquí. Además de los #Preview, una compilación Debug
-// abierta con `-showcase <sección>` (p. ej. `open WisprMoney.app --args -showcase tarjetas`) dibuja esa
+// abierta con `-showcase <sección>` (p. ej. `open WhisperMoney.app --args -showcase tarjetas`) dibuja esa
 // pantalla con datos sintéticos, sin Llavero ni red.
 
 enum ShowcaseMode {
@@ -44,9 +44,9 @@ enum ShowcaseMode {
             case .movimientos: TransactionsView(service: demoService)
             case .flujo:
                 CashflowContent(snapshot: PreviewData.cashflowSnapshot,
-                                month: WisprDate.date("2026-09-01")!, service: demoService)
+                                month: WhisperDate.date("2026-09-01")!, service: demoService)
             case .patrimonio: NetWorthContent(worth: PreviewData.netWorth, accounts: PreviewData.accounts.accounts)
-            case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WisprDate.string(.now))
+            case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WhisperDate.string(.now))
             case .tarjetas: CreditCardsContent(snapshot: PreviewData.creditCardsSnapshot)
             case .ahorro: SavingsContent(snapshot: .init(goals: PreviewData.savingsGoals, month: PreviewData.monthlySavings))
             }
@@ -76,7 +76,7 @@ private struct Showcase<Content: View>: View {
     }
 }
 
-private let demoService = WisprService(credentials: Credentials(endpoint: URL(string: "https://example.invalid/mcp")!,
+private let demoService = WhisperService(credentials: Credentials(endpoint: URL(string: "https://example.invalid/mcp")!,
                                                                 token: "preview"))
 
 #Preview("Presupuestos") {
@@ -92,7 +92,7 @@ private let demoService = WisprService(credentials: Credentials(endpoint: URL(st
 #Preview("Flujo") {
     Showcase(section: .flujo) {
         CashflowContent(snapshot: PreviewData.cashflowSnapshot,
-                        month: WisprDate.date("2026-09-01")!, service: demoService)
+                        month: WhisperDate.date("2026-09-01")!, service: demoService)
     }
 }
 

@@ -1,7 +1,7 @@
 # Proyecto de Xcode generado con xcodegen:  xcodegen generate
 # Tu Team ID va en Config/Team.local.xcconfig (fuera de git), ver README.
 # El .xcodeproj no se versiona; se regenera desde este archivo.
-name: WisprMac
+name: WhisperMac
 options:
   bundleIdPrefix: mx.diego
   deploymentTarget:
@@ -22,28 +22,28 @@ settings:
     ENABLE_HARDENED_RUNTIME: YES
 
 packages:
-  WisprKit:
-    path: WisprKit
+  WhisperMoneyKit:
+    path: WhisperMoneyKit
 
 targets:
-  WisprMac:
+  WhisperMac:
     type: application
     platform: macOS
     sources: [App, Shared]
     dependencies:
-      - package: WisprKit
+      - package: WhisperMoneyKit
       - target: BudgetsWidget
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Wispr Money
+        CFBundleDisplayName: Whisper Money
         LSApplicationCategoryType: public.app-category.finance
         KeychainAccessGroup: $(AppIdentifierPrefix)mx.diego.wisprmac.shared
         CFBundleURLTypes:
           - CFBundleURLName: mx.diego.wisprmac
             CFBundleURLSchemes: [wisprmac]
     entitlements:
-      path: App/WisprMac.entitlements
+      path: App/WhisperMac.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
@@ -52,14 +52,14 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.diego.wisprmac
-        PRODUCT_NAME: WisprMoney
+        PRODUCT_NAME: WhisperMoney
 
   BudgetsWidget:
     type: app-extension
     platform: macOS
     sources: [Widget, Shared]
     dependencies:
-      - package: WisprKit
+      - package: WhisperMoneyKit
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
     info:

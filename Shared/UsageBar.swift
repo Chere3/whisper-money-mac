@@ -1,6 +1,6 @@
 import SwiftUI
 import WidgetKit
-import WisprKit
+import WhisperMoneyKit
 
 /// Barra de progreso (`Progress` de upstream): pista `secondary`, relleno `primary` (o el color que
 /// se pida) y `warning` al llegar al límite. Pasado el 100 % la barra se llena y lleva un borde, así
@@ -38,15 +38,15 @@ struct UsageBar: View {
 enum ShortDay {
     /// "25 ene"; con año si no es el año en curso o si se pide. Devuelve el texto crudo si no es fecha.
     static func text(_ iso: String, withYear: Bool = false, now: Date = .now) -> String {
-        guard let date = WisprDate.date(iso) else { return iso }
+        guard let date = WhisperDate.date(iso) else { return iso }
         var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_MX"))
-        if withYear || !iso.hasPrefix(String(WisprDate.string(now).prefix(4))) { style = style.year() }
+        if withYear || !iso.hasPrefix(String(WhisperDate.string(now).prefix(4))) { style = style.year() }
         return date.formatted(style).replacingOccurrences(of: ".", with: "")
     }
 
     /// Días de hoy a `iso` (0 = hoy, negativo = ya pasó).
     static func daysUntil(_ iso: String, now: Date = .now) -> Int? {
-        guard let date = WisprDate.date(iso) else { return nil }
+        guard let date = WhisperDate.date(iso) else { return nil }
         let calendar = Calendar.current
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: date).day
     }

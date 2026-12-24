@@ -115,10 +115,10 @@ public struct SpendingCalendar: Sendable {
             byDay[day] = (current.sum + bucket.sum, current.count + bucket.count)
         }
         let start = Self.start(weeks: weeks, end: end, calendar: calendar)
-        let last = WisprDate.string(end, calendar: calendar)
+        let last = WhisperDate.string(end, calendar: calendar)
         var spent: [(date: String, amount: Int, count: Int)] = []
         for offset in 0..<(weeks * 7) {
-            let date = WisprDate.string(calendar.date(byAdding: .day, value: offset, to: start)!, calendar: calendar)
+            let date = WhisperDate.string(calendar.date(byAdding: .day, value: offset, to: start)!, calendar: calendar)
             let entry = byDay[date] ?? (0, 0)
             spent.append((date, max(-entry.sum, 0), entry.count))
         }

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 import WidgetKit
-import WisprKit
+import WhisperMoneyKit
 
 enum AppSection: String, CaseIterable, Identifiable {
     case presupuestos, cuentas, movimientos, flujo, patrimonio, deudas, tarjetas, ahorro
@@ -62,7 +62,7 @@ enum AppSection: String, CaseIterable, Identifiable {
 final class AppModel {
     var section: AppSection = .presupuestos
     private(set) var endpoint: URL?
-    private var baseService: WisprService?
+    private var baseService: WhisperService?
     /// Espacios disponibles; el selector solo aparece si hay más de uno.
     private(set) var spaces: [SpacesResponse.Space] = []
     /// Espacio elegido (`nil` = personal). Es una preferencia, no un dato financiero.
@@ -70,7 +70,7 @@ final class AppModel {
         didSet { UserDefaults.standard.set(spaceID, forKey: "spaceID") }
     }
 
-    var service: WisprService? { baseService?.inSpace(spaceID) }
+    var service: WhisperService? { baseService?.inSpace(spaceID) }
     var keychainError: String?
 
     private let store = CredentialStore.fromBundle()
@@ -86,7 +86,7 @@ final class AppModel {
     /// Prueba la conexión con una consulta real antes de guardar nada en el Llavero.
     func connect(endpoint: URL, token: String) async throws {
         let credentials = Credentials(endpoint: endpoint, token: token)
-        let candidate = WisprService(credentials: credentials)
+        let candidate = WhisperService(credentials: credentials)
         _ = try await candidate.budgets()
         try store.save(credentials)
         use(credentials)
@@ -107,7 +107,7 @@ final class AppModel {
     }
 
     private func use(_ credentials: Credentials) {
-        baseService = WisprService(credentials: credentials)
+        baseService = WhisperService(credentials: credentials)
         endpoint = credentials.endpoint
         Task { await loadSpaces() }
     }

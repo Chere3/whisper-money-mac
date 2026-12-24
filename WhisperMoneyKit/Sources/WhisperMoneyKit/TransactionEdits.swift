@@ -1,9 +1,9 @@
 import Foundation
 
 // Escrituras sobre movimientos existentes (requieren un token de lectura y escritura). Nada se
-// corrige localmente: después de escribir, la app vuelve a pedir la lista a Wispr.
+// corrige localmente: después de escribir, la app vuelve a pedir la lista a Whisper Money.
 
-extension WisprService {
+extension WhisperService {
     /// Asigna una categoría o, con `nil`, la quita.
     public func categorize(transactionID: String, categoryID: String?) async throws {
         try await write("categorize_transaction", ["transaction_id": .string(transactionID),
@@ -71,7 +71,7 @@ public enum TransactionSplit {
         public var errorDescription: String? {
             switch self {
             case .tooFewParts: "Agrega al menos una parte además del resto."
-            case .tooManyParts: "Wispr acepta hasta \(TransactionSplit.maxParts) partes."
+            case .tooManyParts: "Whisper Money acepta hasta \(TransactionSplit.maxParts) partes."
             case .emptyPart: "Cada parte necesita un monto mayor que cero."
             case .nothingLeft: "Las partes suman el monto completo o más: no queda resto para la primera."
             }
