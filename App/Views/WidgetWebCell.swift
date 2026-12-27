@@ -91,12 +91,16 @@ final class WidgetWebLoader: NSObject {
     static let timeout: Duration = .seconds(20)
 
     private var request: WidgetWebView.Request?
+    private var page: String?
     private var loading: Task<Void, Never>?
     private var current: WidgetPage?
     private var next: WidgetPage?
 
     fileprivate func show(_ request: WidgetWebView.Request, page: String) {
-        guard request != self.request else { return }
+        // ⌘R también vuelve a pedir la página: si el servidor la cambió, se dibuja de nuevo.
+        let isSame = request == self.request && page == self.page
+        self.page = page
+        guard !isSame else { return }
         self.request = request
         loading?.cancel()
         next?.close()
@@ -166,6 +170,7 @@ final class WidgetWebLoader: NSObject {
         next = nil
         current = nil
         request = nil
+        page = nil
     }
 }
 

@@ -11,7 +11,7 @@ public actor RequestLimiter {
     private let limit: Int
     private let window: Duration
     private let clock = ContinuousClock()
-    /// Turnos dados (pasados y reservados), en orden.
+    /// Salidas de la última ventana, en orden.
     private var turns: [ContinuousClock.Instant] = []
     private var blockedUntil: ContinuousClock.Instant?
 
@@ -22,19 +22,19 @@ public actor RequestLimiter {
 
     /// Espera el turno de una petición. Lanza `CancellationError` si la tarea se cancela esperando.
     public func waitForTurn() async throws {
-        try Task.checkCancellation()
-        let now = clock.now
-        turns.removeAll { $0 + window <= now }
-        var turn = now
-        if turns.count >= limit { turn = max(turn, turns[turns.count - limit] + window) }
-        turns.append(turn)
-        do {
-            if turn > now { try await clock.sleep(until: turn) }
-            while let blockedUntil, blockedUntil > clock.now { try await clock.sleep(until: blockedUntil) }
-        } catch {
-            // Nadie usó este turno: queda libre para el siguiente.
-            if let index = turns.lastIndex(of: turn) { turns.remove(at: index) }
-            throw error
+        // El turno se cuenta al salir y no al formarse: tras una pausa siguen saliendo a su ritmo.
+        while true {
+            try Task.checkCancellation()
+            let now = clock.now
+            turns.removeAll { $0 + window <= now }
+            if let blockedUntil, blockedUntil > now {
+                try await clock.sleep(until: blockedUntil)
+            } else if turns.count >= limit, let oldest = turns.first {
+                try await clock.sleep(until: oldest + window)
+            } else {
+                turns.append(now)
+                return
+            }
         }
     }
 
