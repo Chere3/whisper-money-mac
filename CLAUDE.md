@@ -1,6 +1,7 @@
 # CLAUDE.md — Whisper Money para Mac
 
-App nativa de macOS (SwiftUI, sin vistas web) + widget WidgetKit para Whisper Money self-hosted.
+App nativa de macOS (SwiftUI) + widget WidgetKit para Whisper Money self-hosted. Una sola excepción web:
+los widgets del asistente en Tableros (ver abajo).
 Arquitectura, pantallas y principio "nada pre-cacheado" en `README.md`. Idioma: español.
 
 Los identificadores que ya están guardados en el Mac conservan el nombre anterior (`mx.diego.wisprmac`,
@@ -17,6 +18,12 @@ Los identificadores que ya están guardados en el Mac conservan el nombre anteri
   Los tests usan fixtures sintéticos. Capturas de pantalla solo al scratchpad.
 - El token vive en el Llavero (grupo `7QQ3Y399CF.mx.diego.wisprmac.shared`); nunca se imprime.
 - Montos en unidades menores (`Money`); la moneda sale de la respuesta, no se hardcodea.
+- **Vistas web: solo `App/Views/WidgetWebCell.swift`**, para los widgets que escribió el asistente, y siempre
+  con la configuración de `WidgetSandbox`: lista de reglas que bloquea todo, CSP sin red y WebRTC apagado. Si un
+  candado no se puede poner, no se carga. Dentro nunca van el token ni el endpoint. Todo lo demás es SwiftUI.
+  Dos de los pasos usan API interna de WebKit (`_setPeerConnectionEnabled:` y cerrar el proceso): si macOS quita
+  la primera, los widgets dejan de cargarse a propósito. Tras cambiar estos archivos, vuelve a comprobar los
+  bloqueos contra receptores locales desde la app firmada, con un control sin candados que sí fugue.
 
 ## Compilar, instalar, probar
 
@@ -65,6 +72,10 @@ Antes de tocar UI lee la skill `.claude/skills/whisper-design-system/` (copia id
 solo para errores, nunca para gastos. Todos los colores salen de `Shared/DesignSystem.swift` (`DS.*`,
 `LabelPalette`); fuera de ese archivo no van colores del sistema (`.red`, `.green`…). Gráficas con
 la paleta `colorful`. Sin modo privacidad por ahora (decisión consciente).
+
+Tableros: la cuadrícula (`DashboardGrid`), la lista y la edición (`DashboardsModel`, `DashboardSource`) viven en
+WhisperMoneyKit para poder probarlas; los bloques en `App/Views/Dashboard*.swift`. El servidor admite 60
+consultas/min por usuario entre todos los clientes: `RequestLimiter` deja 30 a la app.
 
 Target macOS 26. Cada pantalla es `XView` (carga en `LiveView`) + `XContent` pura con `#Preview` y
 datos sintéticos de `Shared/PreviewData.swift`. El vidrio queda para sidebar y toolbar. Anillos en

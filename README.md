@@ -5,7 +5,7 @@
 # Whisper Money para Mac
 
 **App nativa de macOS y widget de escritorio para [Whisper Money](#qué-es-whisper-money) self-hosted.**
-SwiftUI puro, sin web views, sin caché: cada cifra se pide en vivo a tu servidor.
+SwiftUI, sin caché: cada cifra se pide en vivo a tu servidor.
 
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B%20Tahoe-000000?logo=apple&logoColor=white)](#requisitos)
 [![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](https://swift.org)
@@ -19,9 +19,10 @@ SwiftUI puro, sin web views, sin caché: cada cifra se pide en vivo a tu servido
 
 > [!NOTE]
 > **In English:** a native macOS 26 (Tahoe) client and desktop widget for self-hosted Whisper Money.
-> Pure SwiftUI + Swift Charts + WidgetKit, talking straight to the server's MCP endpoint
-> (Streamable HTTP + JSON-RPC). No web views, no cache: every number is fetched live, and if a
-> request fails you see the error, never stale figures. The UI is in Spanish; contributions in
+> SwiftUI + Swift Charts + WidgetKit, talking straight to the server's MCP endpoint
+> (Streamable HTTP + JSON-RPC). No cache: every number is fetched live, and if a request fails you
+> see the error, never stale figures. The only web content is the dashboard widgets your AI assistant
+> wrote, drawn in an isolated cell with no network access. The UI is in Spanish; contributions in
 > English are welcome.
 
 > [!IMPORTANT]
@@ -73,12 +74,32 @@ backend extra ni base de datos local.
 | Plan de deudas: próximos pagos, pagos no vistos, deudas y reglas del plan | ⌘6 | `list_dashboards`, `get_widget` (widget "Plan de deudas") |
 | Tarjetas: uso contra el límite, pago del corte, ciclo abierto y curva diaria del uso | ⌘7 | `get_credit_card_usage`, `list_accounts` |
 | Ahorro: ahorro del mes, metas únicas (avance, fecha estimada) y mensuales (historial, racha) | ⌘8 | `list_savings_goals`, `get_monthly_savings` |
+| Tableros: tus tableros personalizados, con los bloques de Whisper Money y los widgets que escribió tu asistente; crear un tablero, agregar widgets y quitar bloques | ⌘9 | `list_dashboards`, `get_widget`, `create_dashboard`, `place_widget`, `remove_widget`, el recurso `ui://whisper-money/widget-preview` y las de cada bloque |
 
 Actualizar en cualquier pantalla: ⌘R.
 
 **Espacios:** si tu cuenta tiene más de un espacio (`list_spaces`), la barra lateral muestra un
 selector. Cuentas, movimientos, etiquetas y metas se filtran por el espacio elegido; Presupuestos,
-Flujo, Patrimonio y Tarjetas siempre cubren toda la cuenta y lo dicen en la toolbar.
+Flujo, Patrimonio, Tarjetas y Tableros siempre cubren toda la cuenta y lo dicen en la toolbar.
+
+### Tableros
+
+Cada bloque consulta, falla y muestra su hora por su cuenta, y solo mientras está a la vista. Los seis
+bloques de Whisper Money están hechos en SwiftUI. Los widgets que escribió tu asistente son código web:
+se dibujan con la página de tu propio servidor dentro de una celda aislada (ver [Privacidad](#privacidad)).
+**Ampliar** abre el widget en grande, con espacio para sus diálogos y menús.
+
+Lo que solo se puede hacer en la web, porque el MCP no lo ofrece: renombrar, reordenar o borrar un tablero
+y agregar bloques de Whisper Money. Cambiar el tamaño de un bloque tampoco está aquí: lo movería al final.
+
+Límites de los widgets del asistente dentro de la app:
+
+- No guardan nada: filtros, pestañas, descargas y enlaces a otras páginas no funcionan.
+- Si un widget pide datos al interactuar, aquí siempre recibe los iniciales. Esos llevan el aviso
+  "Detalle inicial" y un enlace a la web.
+- Uno que lee demasiados datos (más de 1 MB) no se dibuja; la celda lo dice.
+- Al actualizarse se redibuja y pierde la pestaña abierta. Espera mientras tienes el cursor encima.
+- Cada uno es un proceso de WebKit de unos 100 MB. Se sueltan los que salen de la vista a partir de ocho.
 
 ## Widget
 
@@ -97,8 +118,10 @@ blanco, así que el exceso también se lee por la forma y la opacidad del anillo
 
 ## Principio: nada pre-cacheado
 
-- Cada pantalla consulta al servidor al abrirse, cada 60 s mientras está visible y con ⌘R. El
-  subtítulo de la ventana dice a qué hora fue la última consulta.
+- Cada pantalla consulta al servidor al abrirse, cada 60 s mientras está visible (Tableros, cada 3 min)
+  y con ⌘R. El subtítulo de la ventana dice a qué hora fue la última consulta.
+- Whisper Money admite 60 consultas por minuto entre todos tus clientes. La app manda como mucho 30 y, si
+  el servidor pide esperar, espera y vuelve a intentar.
 - Sesión HTTP efímera, sin `URLCache`, con `reloadIgnoringLocalAndRemoteCacheData`.
 - Si una consulta falla se muestra el error, nunca los números de la consulta anterior.
 - Lo único que se guarda en la Mac es el endpoint y el token, en el Llavero.
@@ -195,6 +218,10 @@ el servidor real ni contienen datos financieros reales.
 - No hay analítica, telemetría ni servidores de terceros: la app habla solo con tu servidor.
 - No se guardan montos en disco (ni `UserDefaults`, ni app group, ni archivos).
 - El token vive en el Llavero de macOS y nunca se imprime.
+- Los widgets de tu asistente reciben tus datos pero no pueden sacarlos: una lista de reglas bloquea toda
+  petición, la página lleva una CSP sin red y WebRTC está apagado. Tampoco navegan, abren ventanas,
+  descargan ni guardan nada, y nunca reciben el token ni la dirección del servidor. Si alguno de los
+  candados no se puede poner, el widget no se carga.
 
 ## Qué es Whisper Money
 
