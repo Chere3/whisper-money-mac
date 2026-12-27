@@ -156,6 +156,20 @@ private func preview(_ overrides: [String: Any] = [:]) throws -> WidgetPreview {
     #expect(clock.now - paused >= .milliseconds(190))
 }
 
+/// Una pausa más larga que la ventana no debe soltar juntas a todas las que esperaban.
+@Test func limiterKeepsItsPaceAfterALongPause() async throws {
+    let window = Duration.milliseconds(300)
+    let limiter = RequestLimiter(limit: 2, window: window)
+    let clock = ContinuousClock()
+    await limiter.pause(for: .milliseconds(1000))
+    let sent = try await withThrowingTaskGroup(of: ContinuousClock.Instant.self) { group in
+        for _ in 0..<6 { group.addTask { try await limiter.waitForTurn(); return clock.now } }
+        return try await group.reduce(into: []) { $0.append($1) }.sorted()
+    }
+    #expect(sent.count == 6)
+    for index in 2..<sent.count { #expect(sent[index] - sent[index - 2] >= .milliseconds(250)) }
+}
+
 // MARK: Contra un servidor MCP simulado
 
 /// Contesta lo que diga `reply` por herramienta o método; lleva su propia bitácora.
