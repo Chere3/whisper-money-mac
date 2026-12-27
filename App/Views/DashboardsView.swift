@@ -311,12 +311,12 @@ private struct UserWidgetBlock: View {
     private struct Drawing {
         let preview: WidgetPreview
         let page: String
+        let fetchedAt = Date.now
     }
 
     private struct Expanded: Identifiable {
         let id = UUID()
-        let preview: WidgetPreview
-        let page: String
+        let drawing: Drawing
     }
 
     /// Una consulta del widget rechazada: se explica en español y, si fue por exceso de consultas, se
@@ -335,7 +335,7 @@ private struct UserWidgetBlock: View {
     private var growsWithContent: Bool { compact || size.height == .auto }
 
     var body: some View {
-        BlockLoader(refresh: model.refreshes, waitsWhileHovered: true, load: {
+        BlockLoader(refresh: model.refreshes, waitsWhileHovered: true, pinsActions: { $0.preview.loadsOnDemand }, load: {
             async let page = model.widgetPage()
             async let widget = model.source.widget(widgetID)
             let drawing = try await Drawing(preview: widget, page: page)
@@ -353,7 +353,7 @@ private struct UserWidgetBlock: View {
                 Label("Detalle inicial", systemImage: "info.circle")
                     .help("Al interactuar, este widget pide datos que aquí siempre son los iniciales. Para el detalle exacto, ábrelo en la web.")
             }
-            Button { expanded = Expanded(preview: drawing.preview, page: drawing.page) } label: {
+            Button { expanded = Expanded(drawing: drawing) } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
             }
             .buttonStyle(.plain)
@@ -362,7 +362,7 @@ private struct UserWidgetBlock: View {
         }
         .onScrollVisibilityChange(threshold: 0.01) { model.cell(cellID, isVisible: $0) }
         .onDisappear { model.forget(cellID) }
-        .sheet(item: $expanded) { ExpandedWidget(preview: $0.preview, page: $0.page, webURL: webURL) }
+        .sheet(item: $expanded) { ExpandedWidget(preview: $0.drawing.preview, page: $0.drawing.page, fetchedAt: $0.drawing.fetchedAt, webURL: webURL) }
     }
 
     @ViewBuilder
@@ -384,14 +384,16 @@ private struct UserWidgetBlock: View {
 private struct ExpandedWidget: View {
     let preview: WidgetPreview
     let page: String
+    /// La hoja no se actualiza sola, así que dice de cuándo son sus datos.
+    let fetchedAt: Date
     let webURL: URL?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                CardTitle(title: preview.name, subtitle: preview.loadsOnDemand
-                    ? "Al interactuar, el detalle es siempre el inicial; el exacto está en la web." : nil)
+                CardTitle(title: preview.name, subtitle: "Consultado a las \(fetchedAt.formatted(date: .omitted, time: .shortened))"
+                    + (preview.loadsOnDemand ? ". Al interactuar, el detalle es siempre el inicial; el exacto está en la web." : ""))
                 Spacer()
                 if let webURL { Link("Abrir en la web", destination: webURL) }
                 Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -468,6 +470,8 @@ struct BlockLoader<Value, Content: View, Actions: View>: View {
     let refresh: Int
     /// No redibujar algo que el usuario está usando.
     var waitsWhileHovered = false
+    /// La hora y sus botones siempre a la vista, no solo con el cursor encima.
+    var pinsActions: (Value) -> Bool = { _ in false }
     let load: () async throws -> Value
     @ViewBuilder let content: (Value) -> Content
     @ViewBuilder let actions: (Value) -> Actions
@@ -480,6 +484,7 @@ struct BlockLoader<Value, Content: View, Actions: View>: View {
     @State private var retries = 0
     @State private var isVisible = false
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         Group {
@@ -499,7 +504,7 @@ struct BlockLoader<Value, Content: View, Actions: View>: View {
                 HStack(spacing: 8) {
                     Text(fetchedAt.formatted(date: .omitted, time: .shortened)).monospacedDigit()
                         .help("Hora de la consulta")
-                    actions(value)
+                    actions(value).focused($isFocused)
                 }
                 .font(.plex(.caption))
                 .foregroundStyle(DS.mutedForeground)
@@ -508,7 +513,8 @@ struct BlockLoader<Value, Content: View, Actions: View>: View {
                 .background(DS.background, in: .rect(cornerRadius: DS.radiusSM))
                 .overlay(RoundedRectangle(cornerRadius: DS.radiusSM).strokeBorder(DS.border, lineWidth: 1))
                 .padding(8)
-                .opacity(isHovered ? 1 : 0)
+                // Con 0 exacto desaparecería también para VoiceOver y el teclado.
+                .opacity(isHovered || isFocused || pinsActions(value) ? 1 : 0.001)
             }
         }
         .contentShape(.rect)
