@@ -25,6 +25,19 @@ private let customDashboardsJSON = """
     #expect(r.widget("w1")?.name == "Metas")
 }
 
+/// Un tamaño guardado que el widget dejó de admitir se dibuja con el predeterminado, como en la web.
+@Test func blockFallsBackToASizeTheWidgetAdmits() throws {
+    func size(_ rules: String) throws -> BlockSize {
+        let json = customDashboardsJSON.replacingOccurrences(of: #""size":{"width":"1/3","height":"a"}"#, with: "\"size\":\(rules)")
+        let r = try WhisperDecoder.decode(DashboardsResponse.self, from: Data(json.utf8))
+        return r.size(of: r.dashboards[0].blocks[1])
+    }
+    #expect(try size(#"{"width":"1/3","height":"a"}"#) == BlockSize(width: .third, height: .auto))
+    #expect(try size(#"{"width":"1/2","height":"m"}"#) == BlockSize(width: .half, height: .medium))
+    #expect(try size(#"{"width":"1/2","height":"m","allowed_widths":["1/3","1/2"],"allowed_heights":["m","a"]}"#)
+            == BlockSize(width: .third, height: .auto))
+}
+
 @Test func picksRememberedThenDefaultThenFirstDashboard() throws {
     let withDefault = customDashboardsJSON.replacingOccurrences(of: #""default_dashboard_id":null"#,
                                                           with: #""default_dashboard_id":"d2""#)
@@ -77,6 +90,7 @@ private func preview(_ overrides: [String: Any] = [:]) throws -> WidgetPreview {
 @Test func widgetPreviewReadsWhatDecidesTheCell() throws {
     #expect(try preview().loadsOnDemand == false)
     #expect(try preview(["lazy_data": ["detalle": [1]]]).loadsOnDemand)
+    #expect(try preview(["failures": [["key": "detalle", "status": 422, "message": "x", "lazy": true]]]).loadsOnDemand)
     #expect(try preview(["data": NSNull(), "data_too_large": true]).isTooLarge)
     let failing = try preview(["failures": [
         ["key": "detalle", "status": 422, "message": "x", "lazy": true],
@@ -171,13 +185,15 @@ private final class DashboardServer: URLProtocol, @unchecked Sendable {
         }
     }
 
-    static func service(_ reply: @escaping (String, [String: Any]) -> Reply) -> WhisperService {
+    static func service(waitsOutRateLimit: Bool = true,
+                        _ reply: @escaping (String, [String: Any]) -> Reply) -> WhisperService {
         lock.withLock { calls = []; Self.reply = reply }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [DashboardServer.self]
         return WhisperService(client: MCPClient(endpoint: URL(string: "https://example.invalid/mcp")!, token: "tkn",
                                                 session: URLSession(configuration: config),
-                                                limiter: RequestLimiter(limit: 1000, window: .seconds(60))))
+                                                limiter: RequestLimiter(limit: 1000, window: .seconds(60)),
+                                                waitsOutRateLimit: waitsOutRateLimit))
     }
 
     static func text(_ json: String, meta: [String: Any]? = nil) -> [String: Any] {
@@ -189,17 +205,20 @@ private final class DashboardServer: URLProtocol, @unchecked Sendable {
 
 @Suite(.serialized) struct DashboardServerTests {
     @Test func readsWidgetMetaAndPreviewPage() async throws {
+        nonisolated(unsafe) var page = #"<div id="widget-preview"></div><script>window.__whisperMoneyRender</script>"#
         let service = DashboardServer.service { name, _ in
             switch name {
             case "get_widget":
                 .init(result: DashboardServer.text("{}", meta: [WidgetPreview.metaKey: ["js": "x", "name": "Metas", "revision": 2, "data": [String: Any]()]]))
             case "resources/read":
-                .init(result: ["contents": [["uri": WidgetPreview.pageURI, "mimeType": "text/html", "text": "<html></html>"]]])
+                .init(result: ["contents": [["uri": WidgetPreview.pageURI, "mimeType": "text/html", "text": page]]])
             default: .init()
             }
         }
         #expect(try await service.widgetPreview(id: "w1").name == "Metas")
-        #expect(try await service.widgetPreviewPage() == "<html></html>")
+        #expect(try await service.widgetPreviewPage() == page)
+        page = "<p>The widget preview is not available right now.</p>"
+        await #expect(throws: WidgetPreviewUnsupported.self) { try await service.widgetPreviewPage() }
         let read = DashboardServer.calls.first { $0.name == "resources/read" }
         #expect(read?.params["uri"] as? String == "ui://whisper-money/widget-preview")
     }
@@ -264,6 +283,17 @@ private final class DashboardServer: URLProtocol, @unchecked Sendable {
         #expect(ContinuousClock.now - start >= .milliseconds(950))
         await #expect(throws: WhisperError.rateLimited) { try await service.placeWidget("w1", onDashboard: "d1") }
         #expect(DashboardServer.names().filter { $0 == "place_widget" }.count == 1)
+    }
+
+    /// El widget del escritorio falla enseguida para mostrar "Sin conexión".
+    @Test func desktopWidgetDoesNotWaitOutA429() async throws {
+        let service = DashboardServer.service(waitsOutRateLimit: false) { name, _ in
+            .init(status: name == "list_dashboards" ? 429 : 200, headers: ["Retry-After": "30"])
+        }
+        let start = ContinuousClock.now
+        await #expect(throws: WhisperError.rateLimited) { try await service.dashboards() }
+        await #expect(throws: WhisperError.rateLimited) { try await service.dashboards() }
+        #expect(ContinuousClock.now - start < .seconds(2))
     }
 
     @Test func writesSendExactlyTheirArguments() async throws {

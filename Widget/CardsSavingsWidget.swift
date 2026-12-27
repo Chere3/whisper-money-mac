@@ -29,7 +29,7 @@ struct CardsSavingsProvider: TimelineProvider {
             guard let credentials = try CredentialStore.fromBundle().load() else {
                 return CardsSavingsEntry(date: .now, state: .notConfigured)
             }
-            let service = WhisperService(credentials: credentials)
+            let service = WhisperService(credentials: credentials, waitsOutRateLimit: false)
             async let cards = service.creditCardUsage()
             async let accounts = service.accounts()
             async let savings = service.monthlySavings()
