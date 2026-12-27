@@ -270,6 +270,8 @@ public struct NetWorthResponse: Decodable, Sendable {
 }
 
 /// Un punto de la evolución: `month`/`date`, `timestamp` y un saldo por id de cuenta (claves dinámicas).
+/// Las cuentas de ahorro, inversión y retiro traen además `<id>_invested` (lo aportado) y las de otra
+/// moneda `<id>_original`: no son cuentas, así que no cuentan como saldo.
 public struct NetWorthPoint: Decodable, Sendable, Identifiable {
     public let label: String
     public let timestamp: Int
@@ -282,7 +284,8 @@ public struct NetWorthPoint: Decodable, Sendable, Identifiable {
         label = raw["month"]?.stringValue ?? raw["date"]?.stringValue ?? ""
         timestamp = raw["timestamp"]?.intValue ?? 0
         var balances: [String: Int] = [:]
-        for (key, value) in raw where !["month", "date", "timestamp"].contains(key) {
+        for (key, value) in raw
+        where !["month", "date", "timestamp"].contains(key) && !key.hasSuffix("_invested") && !key.hasSuffix("_original") {
             if let amount = value.intValue { balances[key] = amount }
         }
         self.balances = balances
