@@ -254,6 +254,32 @@ public struct NetWorthResponse: Decodable, Sendable {
 
     public struct Evolution: Decodable, Sendable {
         public let data: [NetWorthPoint]
+        /// Ficha de cada cuenta de la serie, de todos los espacios. Sin cuentas llega como `[]`.
+        public let accounts: [String: AccountInfo]
+
+        enum CodingKeys: String, CodingKey { case data, accounts }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            data = try c.decode([NetWorthPoint].self, forKey: .data)
+            accounts = (try? c.decode([String: AccountInfo].self, forKey: .accounts)) ?? [:]
+        }
+    }
+
+    public struct AccountInfo: Decodable, Sendable, Identifiable {
+        public struct Bank: Decodable, Sendable { public let name: String? }
+
+        public let id: String
+        public let name: String
+        public let type: String
+        public let currencyCode: String?
+        public let bank: Bank?
+        public let hiddenOnDashboard: Bool?
+        public let archivedAt: String?
+
+        public var isCreditCard: Bool { type == "credit_card" }
+        public var isLiability: Bool { type == "loan" || type == "credit_card" }
+        public var isShownOnDashboard: Bool { hiddenOnDashboard != true && archivedAt == nil }
     }
 
     public let current: Current
