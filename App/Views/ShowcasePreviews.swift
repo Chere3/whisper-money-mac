@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import WebKit
 import WhisperMoneyKit
 
 // La app completa (barra lateral + pantalla) con datos sintéticos, para las capturas del README
@@ -27,13 +28,29 @@ enum ShowcaseMode {
             if let view = NSApp.windows.first(where: \.isVisible)?.contentView,
                let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                 view.cacheDisplay(in: view.bounds, to: rep)
+                await drawWebViews(of: view, in: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             NSApp.terminate(nil)
         }
     }
 
-    @ViewBuilder
+    /// `cacheDisplay` deja en blanco las vistas web, que se dibujan en otro proceso: se piden aparte.
+    @MainActor
+    static func drawWebViews(of root: NSView, in rep: NSBitmapImageRep) async {
+        func all(_ view: NSView) -> [WKWebView] { (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(all) }
+        for web in all(root) {
+            guard let image = try? await web.takeSnapshot(configuration: nil) else { continue }
+            var frame = web.convert(web.bounds, to: root)
+            if root.isFlipped { frame.origin.y = root.bounds.height - frame.maxY }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            image.draw(in: frame)
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+
+    @MainActor @ViewBuilder
     static func screen(_ section: AppSection) -> some View {
         Showcase(section: section) {
             switch section {
@@ -49,6 +66,7 @@ enum ShowcaseMode {
             case .deudas: DebtPlanContent(plan: PreviewData.debtPlan, today: WhisperDate.string(.now))
             case .tarjetas: CreditCardsContent(snapshot: PreviewData.creditCardsSnapshot)
             case .ahorro: SavingsContent(snapshot: .init(goals: PreviewData.savingsGoals, month: PreviewData.monthlySavings))
+            case .tableros: DashboardsView(model: PreviewData.dashboardsModel())
             }
         }
     }
@@ -94,6 +112,11 @@ private let demoService = WhisperService(credentials: Credentials(endpoint: URL(
         CashflowContent(snapshot: PreviewData.cashflowSnapshot,
                         month: WhisperDate.date("2026-09-01")!, service: demoService)
     }
+}
+
+#Preview("Tableros") {
+    Showcase(section: .tableros) { DashboardsView(model: PreviewData.dashboardsModel()) }
+        .environment(AppModel())
 }
 
 #Preview("Tarjetas") {

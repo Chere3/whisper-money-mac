@@ -104,7 +104,7 @@ private func preview(_ overrides: [String: Any] = [:]) throws -> WidgetPreview {
 
 @Test func renderRequestOverridesSizeOnBothSides() throws {
     let text = try preview(["name": "a\u{2028}b"])
-        .renderRequest(size: .init(width: .third, height: .auto), width: 395, height: nil, compact: false, dark: true)
+        .renderRequest(size: .init(width: .third, height: .auto), width: 395, compact: false, dark: true)
     #expect(!text.contains("\u{2028}"))
     let json = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
     let payload = try #require(json["payload"] as? [String: Any])
@@ -114,6 +114,14 @@ private func preview(_ overrides: [String: Any] = [:]) throws -> WidgetPreview {
     let cell = try #require(json["cell"] as? [String: Any])
     #expect(cell["width"] as? Int == 395)
     #expect(cell["height"] is NSNull)
+
+    func cellOf(compact: Bool) throws -> [String: Any]? {
+        let text = try preview().renderRequest(size: .init(width: .half, height: .medium), width: 500, compact: compact, dark: false)
+        return (try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])?["cell"] as? [String: Any]
+    }
+    #expect(try cellOf(compact: false)?["height"] as? Int == 256)
+    #expect(try cellOf(compact: true)?["height"] is NSNull)
+    #expect(try cellOf(compact: true)?["min_height"] as? Int == 256)
 }
 
 // MARK: Ritmo de peticiones

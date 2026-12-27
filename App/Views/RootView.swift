@@ -34,6 +34,7 @@ struct RootView: View {
                     case .deudas: DebtPlanView(service: service)
                     case .tarjetas: CreditCardsView(service: service)
                     case .ahorro: SavingsView(service: service)
+                    case .tableros: DashboardsView(service: service)
                     }
                 }
                 .contentStyle()

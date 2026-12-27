@@ -238,6 +238,8 @@ public struct CashflowResponse: Decodable, Sendable {
         public var id: String { month }
     }
 
+    /// Moneda base de la cuenta. Los servidores anteriores no la mandan aquí.
+    public let currency: String?
     public let summary: Summary
     public let sankey: Sankey
     public let trend: Trend

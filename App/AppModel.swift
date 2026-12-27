@@ -5,7 +5,7 @@ import WidgetKit
 import WhisperMoneyKit
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case presupuestos, cuentas, movimientos, flujo, patrimonio, deudas, tarjetas, ahorro
+    case presupuestos, cuentas, movimientos, flujo, patrimonio, deudas, tarjetas, ahorro, tableros
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .deudas: "Plan de deudas"
         case .tarjetas: "Tarjetas"
         case .ahorro: "Ahorro"
+        case .tableros: "Tableros"
         }
     }
 
@@ -32,6 +33,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .deudas: "checklist"
         case .tarjetas: "creditcard"
         case .ahorro: "banknote"
+        case .tableros: "square.grid.2x2"
         }
     }
 
@@ -45,13 +47,14 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .deudas: "6"
         case .tarjetas: "7"
         case .ahorro: "8"
+        case .tableros: "9"
         }
     }
 
     /// Pantallas cuyas cifras cubren toda la cuenta, sin importar el espacio elegido.
     var isWholeAccount: Bool {
         switch self {
-        case .presupuestos, .flujo, .patrimonio, .tarjetas: true
+        case .presupuestos, .flujo, .patrimonio, .tarjetas, .tableros: true
         case .cuentas, .movimientos, .deudas, .ahorro: false
         }
     }
