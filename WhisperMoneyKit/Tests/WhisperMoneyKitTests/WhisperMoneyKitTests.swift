@@ -47,6 +47,19 @@ let budgetsJSON = """
     #expect(r.latestBalances == ["acc-a": 1200, "acc-b": -300])
 }
 
+/// `<id>_invested` y `<id>_original` acompañan a una cuenta; contarlos duplicaría lo aportado.
+@Test func netWorthIgnoresCompanionKeys() throws {
+    let json = """
+    {"current":{"current":1500,"previous":1000,"currency_code":"MXN"},
+     "evolution":{"data":[
+       {"month":"2026-01","timestamp":100,"ahorro":1000,"ahorro_invested":900,"usd":500,
+        "usd_original":{"amount":25,"currency_code":"USD"},"nueva":null,"nueva_invested":null}
+     ]}}
+    """
+    let r = try WhisperDecoder.decode(NetWorthResponse.self, from: Data(json.utf8))
+    #expect(r.latestBalances == ["ahorro": 1000, "usd": 500])
+}
+
 @Test func decodesTransactionsAccountsAndCashflow() throws {
     let tx = """
     {"space_id":"s","count":1,"transactions":[{"id":"t1","date":"2026-01-05","description":"Café","amount":-4500,
