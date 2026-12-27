@@ -112,7 +112,7 @@ let budgetsJSON = """
     let sse = "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}\r\n\r\n" +
         "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"ok\":true}}\r\n\r\n"
     let r = try MCPClient.parseSSE(Data(sse.utf8), id: 7)
-    #expect(r.result == .object(["ok": .bool(true)]))
+    #expect((r["result"] as? [String: Bool]) == ["ok": true])
 }
 
 // MARK: Handshake contra un servidor MCP simulado

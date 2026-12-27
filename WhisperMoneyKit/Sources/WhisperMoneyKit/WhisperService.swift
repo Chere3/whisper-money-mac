@@ -10,7 +10,7 @@ public struct WhisperService: Sendable {
         "split_transaction", "merge_transaction_splits", "categorize_transaction", "label_transaction",
     ]
 
-    private let client: MCPClient
+    let client: MCPClient
     /// Espacio en el que se consulta y escribe; `nil` = el personal (el predeterminado del servidor).
     public let space: String?
 
@@ -102,13 +102,13 @@ public struct WhisperService: Sendable {
 
     /// Plan de deudas: estado del widget "Debt plan" / "Plan de deudas". `nil` si no hay widget.
     public func debtPlan() async throws -> DebtPlan? {
-        let list = try await client.callTool("list_dashboards")
+        let list = try await client.read("list_dashboards").text
         guard let id = try DebtPlanParser.widgetID(fromDashboards: list) else { return nil }
         return try await debtPlan(widgetID: id)
     }
 
     public func debtPlan(widgetID: String) async throws -> DebtPlan {
-        let data = try await client.callTool("get_widget", arguments: ["widget_id": .string(widgetID)])
+        let data = try await client.read("get_widget", arguments: ["widget_id": .string(widgetID)]).text
         return try DebtPlanParser.plan(widgetID: widgetID, fromWidget: data)
     }
 
@@ -126,8 +126,8 @@ public struct WhisperService: Sendable {
     }
 
     private func call<T: Decodable>(_ tool: String, _ arguments: [String: JSONValue] = [:]) async throws -> T {
-        let data = try await client.callTool(tool, arguments: spaced(tool, arguments))
-        return try WhisperDecoder.decode(T.self, from: data)
+        let output = try await client.read(tool, arguments: spaced(tool, arguments))
+        return try WhisperDecoder.decode(T.self, from: output.text)
     }
 }
 
