@@ -15,6 +15,14 @@ public struct DashboardsResponse: Decodable, Sendable {
 
     public func widget(_ id: String?) -> UserWidget? { widgets.first { $0.id == id } }
 
+    /// Tamaño con el que la web dibuja el bloque: si el guardado ya no se admite, el predeterminado.
+    public func size(of block: DashboardBlock) -> BlockSize {
+        guard case .user(let id) = block.kind, let rules = widget(id)?.size else { return block.size }
+        let widths = rules.allowedWidths ?? [rules.width], heights = rules.allowedHeights ?? [rules.height]
+        if widths.contains(block.width), heights.contains(block.height) { return block.size }
+        return BlockSize(rawWidth: rules.width, rawHeight: rules.height)
+    }
+
     /// El recordado si sigue existiendo, si no el predeterminado, si no el primero.
     public func dashboard(preferring id: String?) -> Dashboard? {
         dashboards.first { $0.id == id }
@@ -50,7 +58,7 @@ public struct DashboardBlock: Decodable, Sendable, Identifiable, Hashable {
         return widgetId.map(Kind.user) ?? .unknown("")
     }
     public var size: BlockSize {
-        BlockSize(width: BlockWidth(rawValue: width) ?? .full, height: BlockHeight(rawValue: height) ?? .medium)
+        BlockSize(rawWidth: width, rawHeight: height)
     }
 
     public enum Kind: Sendable, Hashable {
@@ -96,12 +104,24 @@ public struct BlockSize: Sendable, Hashable {
         self.width = width
         self.height = height
     }
+
+    init(rawWidth: String, rawHeight: String) {
+        self.init(width: BlockWidth(rawValue: rawWidth) ?? .full, height: BlockHeight(rawValue: rawHeight) ?? .medium)
+    }
 }
 
 public struct UserWidget: Decodable, Sendable, Identifiable, Hashable {
     public let id: String
     public let name: String
     public let revision: Int
+    public let size: SizeRules?
+
+    public struct SizeRules: Decodable, Sendable, Hashable {
+        public let width: String
+        public let height: String
+        public let allowedWidths: [String]?
+        public let allowedHeights: [String]?
+    }
 }
 
 // MARK: Cuadrícula
@@ -196,10 +216,11 @@ public struct WidgetPreview: Sendable {
         name = object["name"] as? String ?? ""
         revision = object["revision"] as? Int ?? 0
         isTooLarge = object["data_too_large"] as? Bool ?? false || object["data"] == nil || object["data"] is NSNull
-        loadsOnDemand = (object["lazy_data"] as? [String: Any])?.isEmpty == false
-            || object["lazy_data_too_large"] as? Bool == true
         let rows = object["failures"] as? [Any] ?? []
         failures = try JSONDecoder().decode([Failure].self, from: JSONSerialization.data(withJSONObject: rows))
+        loadsOnDemand = (object["lazy_data"] as? [String: Any])?.isEmpty == false
+            || object["lazy_data_too_large"] as? Bool == true
+            || failures.contains { $0.lazy == true }
     }
 
     /// La petición de dibujo que la página espera en `window.__whisperMoneyRender`, como JSON.
@@ -241,7 +262,13 @@ extension WhisperService {
 
     /// La página con la que el servidor dibuja widgets. No trae datos del usuario.
     public func widgetPreviewPage() async throws -> String {
-        try await client.readResource(uri: WidgetPreview.pageURI)
+        let page = try await client.readResource(uri: WidgetPreview.pageURI)
+        // Sin compilar la vista previa, el servidor contesta 200 con un párrafo de disculpa; y uno anterior
+        // a noviembre de 2026 no sabe dibujar una celda suelta.
+        guard page.contains("id=\"widget-preview\""), page.contains("__whisperMoneyRender") else {
+            throw WidgetPreviewUnsupported()
+        }
+        return page
     }
 
     /// Crea un tablero vacío y devuelve su id. No se puede borrar desde el MCP: nunca reintentar a ciegas.

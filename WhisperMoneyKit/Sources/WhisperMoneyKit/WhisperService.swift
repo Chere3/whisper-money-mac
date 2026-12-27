@@ -24,8 +24,9 @@ public struct WhisperService: Sendable {
         WhisperService(client: client, space: space)
     }
 
-    public init(credentials: Credentials) {
-        self.init(client: MCPClient(endpoint: credentials.endpoint, token: credentials.token))
+    public init(credentials: Credentials, waitsOutRateLimit: Bool = true) {
+        self.init(client: MCPClient(endpoint: credentials.endpoint, token: credentials.token,
+                                    waitsOutRateLimit: waitsOutRateLimit))
     }
 
     public func budgets() async throws -> BudgetsResponse {

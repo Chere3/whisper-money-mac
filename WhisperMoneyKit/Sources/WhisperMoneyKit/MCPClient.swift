@@ -33,6 +33,9 @@ public actor MCPClient {
     private let token: String
     private let session: URLSession
     private let limiter: RequestLimiter
+    /// Con un 429: esperar lo que pida el servidor (app) o fallar enseguida (widget del escritorio, que
+    /// tiene poco tiempo para contestar y debe mostrar "Sin conexión").
+    private let waitsOutRateLimit: Bool
     private var sessionID: String?
     private var initialized = false
     /// Un solo saludo aunque varias consultas arranquen a la vez.
@@ -46,10 +49,12 @@ public actor MCPClient {
         var waiters: Int
     }
 
-    public init(endpoint: URL, token: String, session: URLSession? = nil, limiter: RequestLimiter = .shared) {
+    public init(endpoint: URL, token: String, session: URLSession? = nil, limiter: RequestLimiter = .shared,
+                waitsOutRateLimit: Bool = true) {
         self.endpoint = endpoint
         self.token = token
         self.limiter = limiter
+        self.waitsOutRateLimit = waitsOutRateLimit
         self.session = session ?? MCPClient.makeUncachedSession()
     }
 
@@ -77,7 +82,7 @@ public actor MCPClient {
         let flight = join(key) {
             do {
                 return try await self.callToolRenewingSession(name, arguments: arguments)
-            } catch WhisperError.rateLimited {
+            } catch WhisperError.rateLimited where self.waitsOutRateLimit {
                 return try await self.callToolRenewingSession(name, arguments: arguments)
             }
         }
@@ -235,8 +240,10 @@ public actor MCPClient {
         case 200..<300: return http
         case 401, 403: throw WhisperError.unauthorized
         case 429:
-            let seconds = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 60
-            await limiter.pause(for: .seconds(min(max(seconds, 1), 120)))
+            if waitsOutRateLimit {
+                let seconds = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 60
+                await limiter.pause(for: .seconds(min(max(seconds, 1), 120)))
+            }
             throw WhisperError.rateLimited
         default: throw WhisperError.http(http.statusCode)
         }

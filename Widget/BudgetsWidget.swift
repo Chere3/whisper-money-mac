@@ -31,7 +31,7 @@ struct BudgetsProvider: TimelineProvider {
             guard let credentials = try CredentialStore.fromBundle().load() else {
                 return BudgetsEntry(date: .now, state: .notConfigured)
             }
-            let budgets = try await WhisperService(credentials: credentials).budgets()
+            let budgets = try await WhisperService(credentials: credentials, waitsOutRateLimit: false).budgets()
             return BudgetsEntry(date: .now, state: .live(budgets))
         } catch {
             return BudgetsEntry(date: .now, state: .failed(error.localizedDescription))
