@@ -181,7 +181,7 @@ public struct DashboardGrid: Sendable, Equatable {
 
 /// Lo que hace falta para dibujar un widget: el paquete que `get_widget` adjunta en `_meta`. `payload`
 /// se entrega intacto a la página del servidor; aquí solo se lee lo que decide qué mostrar.
-public struct WidgetPreview: Sendable {
+public struct WidgetPreview: Sendable, Equatable {
     public static let metaKey = "whisper-money/widget-preview"
     public static let pageURI = "ui://whisper-money/widget-preview"
 
@@ -225,14 +225,16 @@ public struct WidgetPreview: Sendable {
 
     /// La petición de dibujo que la página espera en `window.__whisperMoneyRender`, como JSON.
     /// `size` va en los dos lados: el paquete trae el tamaño predeterminado del widget, no el del bloque.
-    public func renderRequest(size: BlockSize, width: Int, height: Int?, compact: Bool, dark: Bool) throws -> String {
+    /// En compacto (cuadrícula angosta) el bloque crece con su contenido a partir de su alto mínimo.
+    public func renderRequest(size: BlockSize, width: Int, compact: Bool, dark: Bool) throws -> String {
         var payload = try JSONSerialization.jsonObject(with: payload) as? [String: Any] ?? [:]
         payload["size"] = ["width": size.width.rawValue, "height": size.height.rawValue]
+        let minimum: Any = size.height.minimum.map { Int($0) } ?? NSNull()
         let request: [String: Any] = [
             "payload": payload,
             "theme": dark ? "dark" : "light",
             "device": compact ? "phone" : "desktop",
-            "cell": ["width": width, "height": height.map { $0 as Any } ?? NSNull()],
+            "cell": ["width": width, "height": compact ? NSNull() : minimum, "min_height": compact ? minimum : NSNull()],
         ]
         return String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
             // Válidos en JSON pero no en cualquier motor de JavaScript.

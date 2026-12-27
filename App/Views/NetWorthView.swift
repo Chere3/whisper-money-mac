@@ -74,8 +74,17 @@ struct NetWorthBreakdown {
     private static let debtColors: [Color] = [3, 2, 6, 8].map(DS.chart)
 
     init(worth: NetWorthResponse, accounts: [Account]) {
+        self.init(worth: worth, names: accounts.map { ($0.id, $0.name, $0.isLiability) })
+    }
+
+    /// Con la ficha de cuentas que trae `get_net_worth`, que cubre todos los espacios.
+    init(worth: NetWorthResponse) {
+        self.init(worth: worth, names: worth.evolution.accounts.values.map { ($0.id, $0.name, $0.isLiability) })
+    }
+
+    private init(worth: NetWorthResponse, names: [(id: String, name: String, isLiability: Bool)]) {
         currency = worth.current.currencyCode
-        let byID = Dictionary(accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(names.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let points = worth.evolution.data
             .compactMap { point in WhisperDate.date(point.label).map { (date: $0, balances: point.balances) } }
             .sorted { $0.date < $1.date }
