@@ -80,11 +80,7 @@ public actor MCPClient {
     public func read(_ name: String, arguments: [String: JSONValue] = [:]) async throws -> ToolOutput {
         let key = name + " " + String(decoding: try Self.stableEncoder.encode(arguments), as: UTF8.self)
         let flight = join(key) {
-            do {
-                return try await self.callToolRenewingSession(name, arguments: arguments)
-            } catch WhisperError.rateLimited where self.waitsOutRateLimit {
-                return try await self.callToolRenewingSession(name, arguments: arguments)
-            }
+            try await self.waitingOutRateLimit { try await self.callToolRenewingSession(name, arguments: arguments) }
         }
         return try await withTaskCancellationHandler {
             try await flight.task.value
@@ -95,8 +91,10 @@ public actor MCPClient {
 
     /// Texto de un recurso MCP (`resources/read`).
     public func readResource(uri: String) async throws -> String {
-        let result = try await renewingSession {
-            try await self.request(method: "resources/read", params: .object(["uri": .string(uri)]))
+        let result = try await waitingOutRateLimit {
+            try await self.renewingSession {
+                try await self.request(method: "resources/read", params: .object(["uri": .string(uri)]))
+            }
         }
         guard let contents = result["contents"] as? [[String: Any]],
               let text = contents.lazy.compactMap({ $0["text"] as? String }).first
@@ -139,8 +137,17 @@ public actor MCPClient {
 
     /// Herramientas que el token puede usar (`tools/list`). Depende del alcance del token y del plan.
     public func listTools() async throws -> [JSONValue] {
-        let result = try await renewingSession { try await self.request(method: "tools/list", params: .object([:])) }
-        guard let tools = result["tools"] as? [Any] else { throw WhisperError.badResponse("tools/list sin lista") }
+        var tools: [Any] = []
+        var cursor: String?
+        repeat {   // la lista llega por páginas
+            let params = cursor.map { ["cursor": JSONValue.string($0)] } ?? [:]
+            let page = try await waitingOutRateLimit {
+                try await self.renewingSession { try await self.request(method: "tools/list", params: .object(params)) }
+            }
+            guard let items = page["tools"] as? [Any] else { throw WhisperError.badResponse("tools/list sin lista") }
+            tools += items
+            cursor = items.isEmpty ? nil : page["nextCursor"] as? String
+        } while cursor != nil
         return try JSONDecoder().decode([JSONValue].self, from: JSONSerialization.data(withJSONObject: tools))
     }
 
@@ -150,6 +157,15 @@ public actor MCPClient {
                                    params: .object(["name": .string(name), "arguments": .object(arguments)]))
         }
         return try ToolOutput(result: result)
+    }
+
+    /// Lecturas: tras un 429 el ritmo ya quedó en pausa hasta que el servidor acepte; reintenta una vez.
+    private func waitingOutRateLimit<T>(_ body: () async throws -> T) async throws -> T {
+        do {
+            return try await body()
+        } catch WhisperError.rateLimited where waitsOutRateLimit {
+            return try await body()
+        }
     }
 
     /// Hace el saludo si falta y, si la sesión MCP expiró en el servidor (404), la renegocia una vez.
@@ -304,7 +320,7 @@ public struct ToolOutput: Sendable {
         if result["isError"] as? Bool == true { throw WhisperError.tool(text) }
         self.text = Data(text.utf8)
         meta = try (result["_meta"] as? [String: Any] ?? [:]).mapValues {
-            try JSONSerialization.data(withJSONObject: $0, options: .fragmentsAllowed)
+            try JSONSerialization.data(withJSONObject: $0, options: [.fragmentsAllowed, .sortedKeys])
         }
     }
 }

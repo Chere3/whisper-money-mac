@@ -223,6 +223,14 @@ private final class DashboardServer: URLProtocol, @unchecked Sendable {
         #expect(read?.params["uri"] as? String == "ui://whisper-money/widget-preview")
     }
 
+    @Test func listsToolsAcrossPages() async throws {
+        let service = DashboardServer.service { _, params in
+            params["cursor"] as? String == "2" ? .init(result: ["tools": [["name": "b"]]])
+                : .init(result: ["tools": [["name": "a"]], "nextCursor": "2"])
+        }
+        #expect(try await service.client.listTools() == [.object(["name": .string("a")]), .object(["name": .string("b")])])
+    }
+
     @Test func oldServerWithoutMetaSaysSo() async {
         let service = DashboardServer.service { _, _ in .init(result: DashboardServer.text("{}")) }
         await #expect(throws: WidgetPreviewUnsupported.self) { try await service.widgetPreview(id: "w1") }
